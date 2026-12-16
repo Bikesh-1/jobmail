@@ -339,6 +339,32 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     }
   }
 
+  async function sendSavedApplication(id: string) {
+    if (!mailbox) {
+      setSelectedApplication(null);
+      setSection("settings");
+      setNotice("Connect Gmail first, then you can send saved application drafts.");
+      return;
+    }
+    if (!window.confirm("Send this application email to the recruiter now?")) return;
+
+    setBusy("send-" + id);
+    setError("");
+    try {
+      await api("/api/email/send", {
+        method: "POST",
+        body: JSON.stringify({ applicationId: id }),
+      });
+      setSelectedApplication(null);
+      setNotice("Application email sent successfully through " + mailbox.email + ".");
+      await Promise.all([loadDashboard(), loadApplications(), loadInbox()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send this application.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function updateApplicationStatus(id: string, status: ApplicationStatus) {
     setBusy("application-" + id);
     try {
@@ -755,7 +781,15 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setShowComposer(false)} className="btn-outline">Cancel</button>
               <button type="submit" disabled={busy !== ""} className="btn-outline disabled:opacity-40">{busy === "draft" ? <Loader2 size={13} className="animate-spin"/> : <Save size={13}/>} Save draft</button>
-              <button type="button" disabled={!mailbox || busy !== ""} onClick={() => void createApplication(true)} className="btn-black disabled:opacity-40">{busy === "send" ? <Loader2 size={13} className="animate-spin"/> : <Send size={13}/>} Save & send</button>
+              {mailbox ? (
+                <button type="button" disabled={busy !== ""} onClick={() => void createApplication(true)} className="btn-black disabled:opacity-40">
+                  {busy === "send" ? <Loader2 size={13} className="animate-spin"/> : <Send size={13}/>} Save & send
+                </button>
+              ) : (
+                <button type="button" disabled={busy !== ""} onClick={() => { setShowComposer(false); setSection("settings"); }} className="btn-black disabled:opacity-40">
+                  <Mail size={13}/> Connect Gmail to send
+                </button>
+              )}
             </div>
           </div>
         </form>
@@ -768,7 +802,23 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         <div className="mt-5 grid gap-3 rounded-xl bg-neutral-50 p-4 text-xs sm:grid-cols-2"><div><div className="text-[10px] text-neutral-400">Recruiter</div><div className="mt-1 font-medium">{selectedApplication.recipientEmailSnapshot}</div></div><div><div className="text-[10px] text-neutral-400">Status</div><div className="mt-1"><StatusPill status={selectedApplication.status}/></div></div><div><div className="text-[10px] text-neutral-400">Created</div><div className="mt-1">{formatDate(selectedApplication.createdAt)}</div></div><div><div className="text-[10px] text-neutral-400">Sent</div><div className="mt-1">{formatDate(selectedApplication.sentAt)}</div></div></div>
         <div className="mt-5"><div className="text-[11px] font-semibold">Subject</div><p className="mt-1 text-xs text-neutral-600">{selectedApplication.subject}</p></div>
         <div className="mt-4"><div className="text-[11px] font-semibold">Email content</div><p className="mt-2 whitespace-pre-wrap rounded-xl border border-neutral-100 p-4 text-xs leading-6 text-neutral-600">{selectedApplication.draftBody || "No saved message content."}</p></div>
-        <div className="mt-5 flex justify-between gap-2"><button onClick={() => void deleteApplication(selectedApplication.id)} className="btn-outline !text-red-600"><Trash2 size={13}/> Delete</button><div className="flex gap-2"><button onClick={() => setSelectedApplication(null)} className="btn-outline">Close</button>{selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipient(selectedApplication.recipientEmailSnapshot); setCompany(selectedApplication.companySnapshot || ""); setRole(selectedApplication.jobTitle || ""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-black"><SquarePen size={13}/> Edit draft</button>}</div></div>
+        <div className="mt-5 flex flex-wrap justify-between gap-2">
+          <button onClick={() => void deleteApplication(selectedApplication.id)} className="btn-outline !text-red-600"><Trash2 size={13}/> Delete</button>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setSelectedApplication(null)} className="btn-outline">Close</button>
+            {selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipient(selectedApplication.recipientEmailSnapshot); setCompany(selectedApplication.companySnapshot || ""); setRole(selectedApplication.jobTitle || ""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-outline"><SquarePen size={13}/> Edit draft</button>}
+            {(selectedApplication.status === "DRAFT" || selectedApplication.status === "READY") && (
+              <button
+                onClick={() => void sendSavedApplication(selectedApplication.id)}
+                disabled={busy === "send-" + selectedApplication.id}
+                className="btn-black disabled:opacity-40"
+              >
+                {busy === "send-" + selectedApplication.id ? <Loader2 size={13} className="animate-spin"/> : <Send size={13}/>}
+                {mailbox ? "Send application" : "Connect Gmail to send"}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>}
 
