@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
         ...(typeof body.role === "string" ? { roleTitle: body.role.slice(0, 160) } : {}),
       },
     });
-    if (recipient.optedOutAt) {
+    if (recipient.optedOutAt || recipient.status === "DO_NOT_CONTACT") {
       return NextResponse.json({ error: "This recipient has opted out and cannot be contacted." }, { status: 409 });
     }
 

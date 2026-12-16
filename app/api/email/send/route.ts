@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (application.status !== "DRAFT" && application.status !== "READY") {
       return NextResponse.json({ error: "Only saved drafts can be sent. This application may already be sending or sent." }, { status: 409 });
     }
-    if (application.recipient.optedOutAt) {
+    if (application.recipient.optedOutAt || application.recipient.status === "DO_NOT_CONTACT") {
       return NextResponse.json({ error: "This recruiter has opted out and cannot be contacted." }, { status: 409 });
     }
     if (!mailbox) return NextResponse.json({ error: "Connect a Gmail mailbox in Settings before sending." }, { status: 409 });

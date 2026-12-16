@@ -83,7 +83,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           ...(typeof body.jobTitle === "string" ? { roleTitle: body.jobTitle.slice(0, 160) } : {}),
         },
       });
-      if (recipient.optedOutAt) {
+      if (recipient.optedOutAt || recipient.status === "DO_NOT_CONTACT") {
         return NextResponse.json({ error: "This recruiter has opted out and cannot be contacted." }, { status: 409 });
       }
       recipientFields = { recipientId: recipient.id, recipientEmailSnapshot: email };

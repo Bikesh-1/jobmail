@@ -92,7 +92,7 @@ Use `db:push` for the initial development setup. Before a production deployment,
 
 - **User / Account / Session / VerificationToken** — user profile and authentication data.
 - **ConnectedMailbox** — provider, mailbox identity, encrypted OAuth tokens, Gmail sync cursor and watch metadata.
-- **Resume** — private object-storage key and PDF metadata.
+- **Resume** — private PDF bytes and metadata stored server-side in Neon (5 MB maximum in this first iteration).
 - **EmailTemplate** — reusable subject and body templates.
 - **Recipient** — recruiter/company contact and opt-out state.
 - **Application** — job application status and linked recipient, mailbox, resume and template.
