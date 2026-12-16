@@ -48,7 +48,7 @@ function StatCard({ title, value, note, trend, icon: Icon }: { title: string; va
 export default function DashboardClient({ user }: { user: { id: string; name: string | null; email: string | null } }) {
   const router = useRouter();
   const displayName = user.name?.trim() || user.email || "JobMail user";
-  const initials = displayName.split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "JM";
+  const initials = displayName.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "JM";
   const [section,setSection] = useState("overview");
   const [applications,setApplications] = useState(seedApplications);
   const [search,setSearch] = useState("");
@@ -149,7 +149,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         {section === "overview" && <>
           <AnimatedContent trigger="mount" distance={18} duration={0.65}>
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-              <div><div className="eyebrow text-neutral-400">YOUR JOB SEARCH AT A GLANCE</div><BlurText text="Good morning, {user.name?.trim().split(/\\s+/)[0] || "there"}." effect="focus" stepDuration={0.35} className="mt-2 text-3xl font-semibold tracking-[-.06em] sm:text-4xl"/><p className="mt-2 text-sm text-neutral-500">A little progress every day adds up. Here’s your outreach pulse.</p></div>
+              <div><div className="eyebrow text-neutral-400">YOUR JOB SEARCH AT A GLANCE</div><BlurText text="Good morning, {user.name?.trim().split(/\s+/)[0] || "there"}." effect="focus" stepDuration={0.35} className="mt-2 text-3xl font-semibold tracking-[-.06em] sm:text-4xl"/><p className="mt-2 text-sm text-neutral-500">A little progress every day adds up. Here’s your outreach pulse.</p></div>
               <button onClick={()=>setShowComposer(true)} className="btn-outline"><SquarePen size={14}/> Compose an application</button>
             </div>
           </AnimatedContent>
