@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, BriefcaseBusiness, Check,
   ChevronDown, CircleHelp, FileText, Inbox, LayoutDashboard, Mail, Menu,
-  MoreHorizontal, Paperclip, Plus, Search, Send, Settings, Sparkles,
+  LogOut, Paperclip, Plus, Search, Send, Settings, Sparkles,
   SquarePen, Users, X, UploadCloud
 } from "lucide-react";
 import Link from "next/link";
@@ -44,7 +45,10 @@ function StatCard({ title, value, note, trend, icon: Icon }: { title: string; va
   </SpotlightCard>;
 }
 
-export default function DashboardPage() {
+export default function DashboardClient({ user }: { user: { id: string; name: string | null; email: string | null } }) {
+  const router = useRouter();
+  const displayName = user.name?.trim() || user.email || "JobMail user";
+  const initials = displayName.split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "JM";
   const [section,setSection] = useState("overview");
   const [applications,setApplications] = useState(seedApplications);
   const [search,setSearch] = useState("");
@@ -98,6 +102,15 @@ export default function DashboardPage() {
 
   const heading = navItems.find(item => item.id === section)?.label ?? "Overview";
 
+  async function signOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  }
+
   return <main className="min-h-screen bg-white lg:flex">
     <aside className={`app-sidebar ${mobileNav ? "block" : "hidden"} lg:flex`}>
       <Link href="/" className="mb-10 flex items-center gap-2 px-2 text-[17px] font-bold tracking-[-.06em]"><span className="grid size-8 place-items-center rounded-[10px] bg-black text-white"><Send size={15}/></span> jobmail<span className="text-neutral-400">.</span></Link>
@@ -111,9 +124,9 @@ export default function DashboardPage() {
         <button onClick={()=>setShowComposer(true)} className="mt-3 text-[11px] font-semibold underline underline-offset-4">Write an email</button>
       </div>
       <div className="mt-5 flex items-center gap-3 border-t border-neutral-100 px-2 pt-5">
-        <div className="grid size-9 place-items-center rounded-full bg-neutral-200 text-xs font-bold">BK</div>
-        <div className="min-w-0 flex-1"><div className="truncate text-[12px] font-semibold">Bikesh Kumar</div><div className="truncate text-[10px] text-neutral-400">Personal workspace</div></div>
-        <button onClick={()=>setSection("settings")} aria-label="Account settings"><MoreHorizontal size={17} className="text-neutral-400"/></button>
+        <div className="grid size-9 place-items-center rounded-full bg-neutral-200 text-xs font-bold">{initials}</div>
+        <div className="min-w-0 flex-1"><div className="truncate text-[12px] font-semibold">{displayName}</div><div className="truncate text-[10px] text-neutral-400">{user.email ?? "Personal workspace"}</div></div>
+        <button onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={16} className="text-neutral-500"/></button>
       </div>
     </aside>
 
@@ -136,7 +149,7 @@ export default function DashboardPage() {
         {section === "overview" && <>
           <AnimatedContent trigger="mount" distance={18} duration={0.65}>
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-              <div><div className="eyebrow text-neutral-400">YOUR JOB SEARCH AT A GLANCE</div><BlurText text="Good morning, Bikesh." effect="focus" stepDuration={0.35} className="mt-2 text-3xl font-semibold tracking-[-.06em] sm:text-4xl"/><p className="mt-2 text-sm text-neutral-500">A little progress every day adds up. Here’s your outreach pulse.</p></div>
+              <div><div className="eyebrow text-neutral-400">YOUR JOB SEARCH AT A GLANCE</div><BlurText text="Good morning, {user.name?.trim().split(/\\s+/)[0] || "there"}." effect="focus" stepDuration={0.35} className="mt-2 text-3xl font-semibold tracking-[-.06em] sm:text-4xl"/><p className="mt-2 text-sm text-neutral-500">A little progress every day adds up. Here’s your outreach pulse.</p></div>
               <button onClick={()=>setShowComposer(true)} className="btn-outline"><SquarePen size={14}/> Compose an application</button>
             </div>
           </AnimatedContent>
