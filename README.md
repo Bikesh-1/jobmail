@@ -15,7 +15,7 @@ This repository currently contains the **UI foundation / preview**:
 
 ## Tech stack
 
-- Next.js 15 App Router + React 19
+- Next.js 16.5.1 App Router + React 19
 - TypeScript
 - Tailwind CSS v4
 - React Bits components (source copied into this repository)
