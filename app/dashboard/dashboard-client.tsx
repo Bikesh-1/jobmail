@@ -13,8 +13,6 @@ import Link from "next/link";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import BlurText from "@/components/reactbits/BlurText";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
-import AuroraBackground from "@/components/reactbits/AuroraBackground";
-import GradientText from "@/components/reactbits/GradientText";
 import GradientBorder from "@/components/reactbits/GradientBorder";
 
 type ApplicationStatus =
@@ -122,7 +120,7 @@ function StatusPill({ status }: { status: ApplicationStatus }) {
 function StatCard({ title, value, note, trend, icon: Icon }: {
   title: string; value: number; note: string; trend: string; icon: typeof Mail;
 }) {
-  return <GradientBorder className="h-full"><SpotlightCard theme="light" spotlightColor="#7467ee" intensity={0.18} spotlightSize={230} className="h-full !rounded-[17px] !p-5">
+  return <GradientBorder className="h-full"><SpotlightCard theme="light" spotlightColor="#e53945" intensity={0.06} spotlightSize={230} className="h-full !rounded-[17px] !p-5">
     <div className="flex items-start justify-between">
       <div className="text-[12px] text-neutral-500">{title}</div>
       <span className="stat-icon grid size-8 place-items-center rounded-xl"><Icon size={15}/></span>
@@ -532,11 +530,10 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   }
 
   return <main className="jobmail-app-shell min-h-screen bg-white lg:flex">
-    <AuroraBackground variant="dashboard" />
     <aside className={"app-sidebar " + (mobileNav ? "block" : "hidden") + " lg:flex"}>
       <Link href="/" className="mb-10 flex items-center gap-2 px-2 text-[17px] font-bold tracking-[-.06em]">
         <span className="brand-mark grid size-8 place-items-center rounded-[11px] text-white"><Send size={15}/></span>
-        <GradientText>jobmail.</GradientText>
+        jobmail<span className="text-[#e53945]">.</span>
       </Link>
       <div className="mb-3 px-3 eyebrow text-neutral-400">Workspace</div>
       <nav className="sidebar-nav space-y-1">
@@ -574,7 +571,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <span className="hidden rounded-full border border-neutral-200 px-3 py-1.5 text-[10px] text-neutral-500 sm:inline-flex sm:items-center sm:gap-2">
-            <span className={"size-1.5 rounded-full " + (mailbox ? "bg-emerald-500" : "bg-amber-500")}/>
+            <span className={"size-1.5 rounded-full " + (mailbox ? "bg-red-500" : "bg-neutral-300")}/>
             {mailbox ? mailbox.email : "Gmail not connected"}
           </span>
           <button onClick={() => setNotice("Notifications are generated when new replies are synced from Gmail.")} aria-label="Notifications" className="grid size-9 place-items-center rounded-full border border-neutral-200 text-neutral-500"><Bell size={16}/></button>
@@ -627,7 +624,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
               ) : <EmptyState title="No applications yet" text="Create your first recruiter application. It will be stored here with its status and email history." action={<button onClick={startCompose} className="btn-black">Create application <Plus size={14}/></button>}/>}
             </div>
             <div className="panel p-5">
-              <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold">Inbox activity</h2><span className={"size-2 rounded-full " + (mailbox ? "bg-emerald-500" : "bg-neutral-300")}/></div>
+              <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold">Inbox activity</h2><span className={"size-2 rounded-full " + (mailbox ? "bg-red-500" : "bg-neutral-300")}/></div>
               {dashboard?.recentThreads.length ? <div className="mt-5 space-y-4">
                 {dashboard.recentThreads.map(thread => (
                   <button key={thread.id} onClick={() => void openThread(thread.id)} className="block w-full border-b border-neutral-100 pb-4 text-left last:border-0 last:pb-0">

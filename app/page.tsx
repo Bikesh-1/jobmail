@@ -4,9 +4,7 @@ import BlurText from "@/components/reactbits/BlurText";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import Magnet from "@/components/reactbits/Magnet";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
-import AuroraBackground from "@/components/reactbits/AuroraBackground";
 import GradientButton from "@/components/reactbits/GradientButton";
-import GradientText from "@/components/reactbits/GradientText";
 import GradientBorder from "@/components/reactbits/GradientBorder";
 
 const features = [
@@ -18,11 +16,10 @@ const features = [
 export default function Home() {
   return (
     <main className="landing-page min-h-screen overflow-hidden bg-white">
-      <AuroraBackground variant="marketing" />
       <header className="shell flex h-[82px] items-center justify-between border-b border-neutral-100">
         <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]">
           <span className="brand-mark grid size-8 place-items-center rounded-[11px] text-white"><Send size={15} /></span>
-          <GradientText>jobmail.</GradientText>
+          jobmail<span className="text-[#e53945]">.</span>
         </Link>
         <nav className="hidden items-center gap-8 text-[13px] text-neutral-500 md:flex">
           <a href="#workflow" className="hover:text-black">How it works</a>
@@ -55,7 +52,7 @@ export default function Home() {
         </div>
 
         <AnimatedContent distance={36} duration={0.9} blur={4} threshold={0.1} className="relative z-10">
-          <GradientBorder><SpotlightCard theme="light" spotlightColor="#7167ee" intensity={0.18} spotlightSize={280} className="!rounded-[25px] !p-0">
+          <GradientBorder><SpotlightCard theme="light" spotlightColor="#e53945" intensity={0.06} spotlightSize={280} className="!rounded-[25px] !p-0">
             <div className="overflow-hidden rounded-[26px] border border-neutral-200 bg-white">
               <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
                 <div className="flex items-center gap-2 text-[13px] font-semibold"><span className="size-2 rounded-full bg-black" /> Outreach overview</div>
@@ -72,7 +69,7 @@ export default function Home() {
                   ["Orbit Systems","Full Stack Developer","Replied","green"],
                 ].map(([company,role,status,color]) => <div key={company} className="flex items-center justify-between border-t border-neutral-100 py-3">
                   <div><div className="text-[12px] font-semibold">{company}</div><div className="mt-1 text-[10px] text-neutral-400">{role}</div></div>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] ${color === "green" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>{status}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] ${color === "green" ? "bg-red-50 text-red-700" : "bg-neutral-100 text-neutral-600"}`}>{status}</span>
                 </div>)}
               </div>
               <div className="border-t border-neutral-100 bg-neutral-50 px-5 py-4">
@@ -89,7 +86,7 @@ export default function Home() {
           <h2 className="mt-4 max-w-[560px] text-4xl font-semibold leading-tight tracking-[-.06em]">Everything around your outreach, neatly connected.</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {features.map(({icon:Icon,title,text},index) => <AnimatedContent key={title} delay={index*0.08} distance={24} duration={0.65}>
-              <SpotlightCard theme="light" spotlightColor="#3dc5b1" intensity={0.16} className="h-full !rounded-2xl !p-6">
+              <SpotlightCard theme="light" spotlightColor="#e53945" intensity={0.06} className="h-full !rounded-2xl !p-6">
                 <span className="grid size-10 place-items-center rounded-xl bg-neutral-100"><Icon size={18}/></span>
                 <h3 className="mt-6 text-[17px] font-semibold tracking-[-.03em]">{title}</h3>
                 <p className="mt-2 text-[13px] leading-6 text-neutral-500">{text}</p>

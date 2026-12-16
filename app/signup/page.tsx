@@ -6,8 +6,6 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import BlurText from "@/components/reactbits/BlurText";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import AuroraBackground from "@/components/reactbits/AuroraBackground";
-import GradientText from "@/components/reactbits/GradientText";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -45,9 +43,8 @@ export default function SignupPage() {
   }
 
   return <main className="auth-page grid min-h-screen lg:grid-cols-2">
-    <AuroraBackground variant="auth" />
     <section className="auth-aside relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-between">
-      <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]"><span className="brand-mark grid size-8 place-items-center rounded-[11px] text-white"><Send size={15}/></span> <GradientText>jobmail.</GradientText></Link>
+      <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]"><span className="brand-mark grid size-8 place-items-center rounded-[10px] text-white"><Send size={15}/></span> jobmail<span className="text-[#e53945]">.</span></Link>
       <div className="relative z-10 max-w-[520px]"><div className="eyebrow text-neutral-400">MAKE YOUR SEARCH COUNT</div><BlurText text="A better way to stay on top of every application." className="gradient-heading mt-5 text-6xl font-semibold leading-[1.02] tracking-[-.07em]" effect="focus" delay={90}/><p className="mt-6 max-w-[380px] text-[14px] leading-7 text-neutral-500">Create your workspace and bring your outreach into focus.</p></div>
       <div className="text-[11px] text-neutral-400">© 2026 JobMail</div>
     </section>
