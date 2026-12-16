@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, requireUser, sameOriginAllowed, originError } from "@/lib/api";
+import {
+  apiError,
+  cleanEmail,
+  isEmail,
+  requireUser,
+  sameOriginAllowed,
+  originError,
+} from "@/lib/api";
 import { getPrismaClient } from "@/lib/prisma";
 
 type Context = { params: Promise<{ id: string }> };
@@ -12,7 +19,11 @@ export async function GET(_request: NextRequest, context: Context) {
     const { id } = await context.params;
     const application = await getPrismaClient().application.findFirst({
       where: { id, userId: user.id },
-      include: { recipient: true, resume: { select: { id: true, fileName: true } }, thread: { include: { messages: { orderBy: { createdAt: "asc" } } } } },
+      include: {
+        recipient: true,
+        resume: { select: { id: true, fileName: true } },
+        thread: { include: { messages: { orderBy: { createdAt: "asc" } } } },
+      },
     });
     if (!application) return NextResponse.json({ error: "Application not found." }, { status: 404 });
     return NextResponse.json({ application });
@@ -29,14 +40,76 @@ export async function PATCH(request: NextRequest, context: Context) {
     const { id } = await context.params;
     const body = await request.json();
     const prisma = getPrismaClient();
-    const existing = await prisma.application.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+    const existing = await prisma.application.findFirst({
+      where: { id, userId: user.id },
+      select: { id: true, status: true },
+    });
     if (!existing) return NextResponse.json({ error: "Application not found." }, { status: 404 });
+    if (existing.status === "SENDING") {
+      return NextResponse.json({ error: "This application is currently being sent and cannot be changed." }, { status: 409 });
+    }
     if (body.status && !allowedStatuses.includes(body.status)) {
       return NextResponse.json({ error: "Invalid application status." }, { status: 400 });
     }
+
+    const isEditingMessage =
+      body.recipientEmail !== undefined ||
+      body.resumeId !== undefined ||
+      body.subject !== undefined ||
+      body.body !== undefined ||
+      body.company !== undefined ||
+      body.jobTitle !== undefined;
+
+    if (isEditingMessage && existing.status !== "DRAFT" && existing.status !== "READY") {
+      return NextResponse.json({ error: "Only draft applications can be edited." }, { status: 409 });
+    }
+
+    let recipientFields: { recipientId?: string; recipientEmailSnapshot?: string } = {};
+    if (body.recipientEmail !== undefined) {
+      const email = typeof body.recipientEmail === "string" ? cleanEmail(body.recipientEmail) : "";
+      if (!isEmail(email)) {
+        return NextResponse.json({ error: "Enter a valid recruiter email address." }, { status: 400 });
+      }
+      const recipient = await prisma.recipient.upsert({
+        where: { userId_email: { userId: user.id, email } },
+        create: {
+          userId: user.id,
+          email,
+          company: typeof body.company === "string" ? body.company.slice(0, 160) : null,
+          roleTitle: typeof body.jobTitle === "string" ? body.jobTitle.slice(0, 160) : null,
+        },
+        update: {
+          ...(typeof body.company === "string" ? { company: body.company.slice(0, 160) } : {}),
+          ...(typeof body.jobTitle === "string" ? { roleTitle: body.jobTitle.slice(0, 160) } : {}),
+        },
+      });
+      if (recipient.optedOutAt) {
+        return NextResponse.json({ error: "This recruiter has opted out and cannot be contacted." }, { status: 409 });
+      }
+      recipientFields = { recipientId: recipient.id, recipientEmailSnapshot: email };
+    }
+
+    let resumeFields: { resumeId?: string | null } = {};
+    if (body.resumeId !== undefined) {
+      if (body.resumeId === null || body.resumeId === "") {
+        resumeFields = { resumeId: null };
+      } else if (typeof body.resumeId === "string") {
+        const resume = await prisma.resume.findFirst({
+          where: { id: body.resumeId, userId: user.id },
+          select: { id: true },
+        });
+        if (!resume) return NextResponse.json({ error: "Selected resume was not found." }, { status: 404 });
+        resumeFields = { resumeId: resume.id };
+      } else {
+        return NextResponse.json({ error: "Invalid resume selection." }, { status: 400 });
+      }
+    }
+
     const application = await prisma.application.update({
       where: { id },
       data: {
+        ...recipientFields,
+        ...resumeFields,
         ...(typeof body.status === "string" ? { status: body.status } : {}),
         ...(typeof body.jobTitle === "string" ? { jobTitle: body.jobTitle.slice(0, 160) } : {}),
         ...(typeof body.company === "string" ? { companySnapshot: body.company.slice(0, 160) } : {}),
@@ -44,10 +117,15 @@ export async function PATCH(request: NextRequest, context: Context) {
         ...(typeof body.body === "string" ? { draftBody: body.body.slice(0, 30000) } : {}),
         lastActivityAt: new Date(),
       },
-      include: { recipient: true },
+      include: { recipient: true, resume: { select: { id: true, fileName: true } } },
     });
     await prisma.auditLog.create({
-      data: { userId: user.id, applicationId: id, action: "APPLICATION_UPDATED", details: { fields: Object.keys(body) } },
+      data: {
+        userId: user.id,
+        applicationId: id,
+        action: "APPLICATION_UPDATED",
+        details: { fields: Object.keys(body) },
+      },
     });
     return NextResponse.json({ application });
   } catch (error) {
@@ -62,8 +140,14 @@ export async function DELETE(request: NextRequest, context: Context) {
   try {
     const { id } = await context.params;
     const prisma = getPrismaClient();
-    const existing = await prisma.application.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+    const existing = await prisma.application.findFirst({
+      where: { id, userId: user.id },
+      select: { id: true, status: true },
+    });
     if (!existing) return NextResponse.json({ error: "Application not found." }, { status: 404 });
+    if (existing.status === "SENDING") {
+      return NextResponse.json({ error: "This application is currently being sent and cannot be deleted." }, { status: 409 });
+    }
     await prisma.application.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {

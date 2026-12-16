@@ -212,7 +212,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   const loadResumes = useCallback(async () => {
     const data = await api<{ resumes: ResumeRecord[] }>("/api/resumes");
     setResumes(data.resumes);
-    setResumeId(current => current || data.resumes.find(item => item.isDefault)?.id || "");
+    setResumeId(current => data.resumes.some(item => item.id === current) ? current : data.resumes.find(item => item.isDefault)?.id || "");
   }, []);
 
   const loadMailboxSettings = useCallback(async () => {
@@ -305,9 +305,12 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             method: "PATCH",
             body: JSON.stringify({
               company: company.trim(),
+              recipientEmail: recipient.trim(),
+              company: company.trim(),
               jobTitle: role.trim(),
               subject: subject.trim(),
               body: body.trim(),
+              resumeId: resumeId || null,
             }),
           })
         : await api<{ application: Application }>("/api/applications", {
