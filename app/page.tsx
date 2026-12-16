@@ -4,6 +4,10 @@ import BlurText from "@/components/reactbits/BlurText";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import Magnet from "@/components/reactbits/Magnet";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import AuroraBackground from "@/components/reactbits/AuroraBackground";
+import GradientButton from "@/components/reactbits/GradientButton";
+import GradientText from "@/components/reactbits/GradientText";
+import GradientBorder from "@/components/reactbits/GradientBorder";
 
 const features = [
   { icon: Mail, title: "One place to send", text: "Keep your application template, resume and recruiter list together." },
@@ -13,11 +17,12 @@ const features = [
 
 export default function Home() {
   return (
-    <main className="min-h-screen overflow-hidden bg-white">
+    <main className="landing-page min-h-screen overflow-hidden bg-white">
+      <AuroraBackground variant="marketing" />
       <header className="shell flex h-[82px] items-center justify-between border-b border-neutral-100">
         <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]">
-          <span className="grid size-8 place-items-center rounded-[10px] bg-black text-white"><Send size={15} /></span>
-          jobmail<span className="text-neutral-400">.</span>
+          <span className="brand-mark grid size-8 place-items-center rounded-[11px] text-white"><Send size={15} /></span>
+          <GradientText>jobmail.</GradientText>
         </Link>
         <nav className="hidden items-center gap-8 text-[13px] text-neutral-500 md:flex">
           <a href="#workflow" className="hover:text-black">How it works</a>
@@ -25,7 +30,7 @@ export default function Home() {
         </nav>
         <div className="flex items-center gap-3">
           <Link href="/login" className="hidden text-[13px] font-semibold sm:block">Log in</Link>
-          <Link href="/signup" className="btn-black">Get started <ArrowRight size={15} /></Link>
+          <GradientButton href="/signup">Get started <ArrowRight size={15} /></GradientButton>
         </div>
       </header>
 
@@ -35,12 +40,12 @@ export default function Home() {
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-2 text-[11px] font-semibold text-neutral-600">
             <Sparkles size={13} /> YOUR JOB SEARCH, IN ONE WORKSPACE
           </div>
-          <BlurText text="Make every application count." animateBy="words" delay={110} stepDuration={0.45} effect="focus" className="max-w-[620px] text-[clamp(48px,7vw,82px)] font-semibold leading-[.99] tracking-[-.075em]" />
+          <BlurText text="Make every application count." animateBy="words" delay={110} stepDuration={0.45} effect="focus" className="hero-gradient max-w-[620px] text-[clamp(48px,7vw,82px)] font-semibold leading-[.99] tracking-[-.075em] gradient-heading" />
           <p className="mt-7 max-w-[480px] text-[16px] leading-7 text-neutral-500">
             Send thoughtful job application emails, keep your resume close, and follow every recruiter reply — without losing the thread.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Magnet padding={35} magnetStrength={3}><Link href="/signup" className="btn-black">Create your workspace <ArrowRight size={15} /></Link></Magnet>
+            <Magnet padding={35} magnetStrength={3}><GradientButton href="/signup">Create your workspace <ArrowRight size={15} /></GradientButton></Magnet>
             <Link href="/login" className="btn-outline">I already have an account</Link>
           </div>
           <div className="mt-12 flex items-center gap-5 text-[11px] text-neutral-400">
@@ -50,7 +55,7 @@ export default function Home() {
         </div>
 
         <AnimatedContent distance={36} duration={0.9} blur={4} threshold={0.1} className="relative z-10">
-          <SpotlightCard theme="light" spotlightColor="#111111" intensity={0.12} spotlightSize={280} className="!rounded-[26px] !p-0">
+          <GradientBorder><SpotlightCard theme="light" spotlightColor="#7167ee" intensity={0.18} spotlightSize={280} className="!rounded-[25px] !p-0">
             <div className="overflow-hidden rounded-[26px] border border-neutral-200 bg-white">
               <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
                 <div className="flex items-center gap-2 text-[13px] font-semibold"><span className="size-2 rounded-full bg-black" /> Outreach overview</div>
@@ -74,7 +79,7 @@ export default function Home() {
                 <div className="flex items-center gap-2 text-[11px] text-neutral-500"><span className="grid size-7 place-items-center rounded-full bg-black text-white"><Inbox size={13}/></span> Recruiter replies are linked to each application.</div>
               </div>
             </div>
-          </SpotlightCard>
+          </SpotlightCard></GradientBorder>
         </AnimatedContent>
       </section>
 
@@ -84,7 +89,7 @@ export default function Home() {
           <h2 className="mt-4 max-w-[560px] text-4xl font-semibold leading-tight tracking-[-.06em]">Everything around your outreach, neatly connected.</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {features.map(({icon:Icon,title,text},index) => <AnimatedContent key={title} delay={index*0.08} distance={24} duration={0.65}>
-              <SpotlightCard theme="light" spotlightColor="#111111" intensity={0.1} className="h-full !rounded-2xl !p-6">
+              <SpotlightCard theme="light" spotlightColor="#3dc5b1" intensity={0.16} className="h-full !rounded-2xl !p-6">
                 <span className="grid size-10 place-items-center rounded-xl bg-neutral-100"><Icon size={18}/></span>
                 <h3 className="mt-6 text-[17px] font-semibold tracking-[-.03em]">{title}</h3>
                 <p className="mt-2 text-[13px] leading-6 text-neutral-500">{text}</p>
@@ -96,7 +101,7 @@ export default function Home() {
 
       <section id="workflow" className="shell flex flex-col items-start justify-between gap-8 py-20 md:flex-row md:items-center">
         <div><div className="eyebrow text-neutral-400">BUILT FOR A FOCUSED SEARCH</div><h2 className="mt-3 text-3xl font-semibold tracking-[-.06em]">Your next opportunity starts with a clear follow-up.</h2><p className="mt-3 max-w-[560px] text-sm leading-6 text-neutral-500">Start with your profile and email template. Review each recipient before sending. Keep every response easy to find.</p></div>
-        <Link href="/signup" className="btn-black shrink-0">Start with JobMail <ArrowRight size={15}/></Link>
+        <GradientButton href="/signup" className="shrink-0">Start with JobMail <ArrowRight size={15}/></GradientButton>
       </section>
 
       <footer className="border-t border-neutral-100 py-7">

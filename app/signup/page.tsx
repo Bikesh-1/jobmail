@@ -6,6 +6,8 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import BlurText from "@/components/reactbits/BlurText";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import AuroraBackground from "@/components/reactbits/AuroraBackground";
+import GradientText from "@/components/reactbits/GradientText";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -42,14 +44,15 @@ export default function SignupPage() {
     }
   }
 
-  return <main className="grid min-h-screen lg:grid-cols-2">
-    <section className="relative hidden overflow-hidden bg-[#f7f7f6] p-12 lg:flex lg:flex-col lg:justify-between">
-      <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]"><span className="grid size-8 place-items-center rounded-[10px] bg-black text-white"><Send size={15}/></span> jobmail.</Link>
-      <div className="relative z-10 max-w-[520px]"><div className="eyebrow text-neutral-400">MAKE YOUR SEARCH COUNT</div><BlurText text="A better way to stay on top of every application." className="mt-5 text-6xl font-semibold leading-[1.02] tracking-[-.07em]" effect="focus" delay={90}/><p className="mt-6 max-w-[380px] text-[14px] leading-7 text-neutral-500">Create your workspace and bring your outreach into focus.</p></div>
+  return <main className="auth-page grid min-h-screen lg:grid-cols-2">
+    <AuroraBackground variant="auth" />
+    <section className="auth-aside relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-between">
+      <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]"><span className="brand-mark grid size-8 place-items-center rounded-[11px] text-white"><Send size={15}/></span> <GradientText>jobmail.</GradientText></Link>
+      <div className="relative z-10 max-w-[520px]"><div className="eyebrow text-neutral-400">MAKE YOUR SEARCH COUNT</div><BlurText text="A better way to stay on top of every application." className="gradient-heading mt-5 text-6xl font-semibold leading-[1.02] tracking-[-.07em]" effect="focus" delay={90}/><p className="mt-6 max-w-[380px] text-[14px] leading-7 text-neutral-500">Create your workspace and bring your outreach into focus.</p></div>
       <div className="text-[11px] text-neutral-400">© 2026 JobMail</div>
     </section>
     <section className="flex items-center justify-center px-6 py-12">
-      <AnimatedContent trigger="mount" distance={22} duration={0.7} className="w-full max-w-[400px]">
+      <AnimatedContent trigger="mount" distance={22} duration={0.7} className="auth-card w-full max-w-[430px]">
         <Link href="/" className="mb-10 inline-flex items-center gap-2 text-xs text-neutral-400 hover:text-black"><ArrowLeft size={14}/> Back to home</Link>
         <div className="mb-7"><div className="eyebrow text-neutral-400">GET STARTED</div><h1 className="mt-3 text-3xl font-semibold tracking-[-.06em]">Create your account</h1><p className="mt-2 text-sm text-neutral-500">A few details and you’re ready to organise your search.</p></div>
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -46,11 +46,11 @@ const THEMES: Record<'dark' | 'light', Palette> = {
   },
   light: {
     surface: '#ffffff',
-    border: 'rgba(24, 24, 27, 0.1)',
-    shadow: '0 1px 2px rgba(24, 24, 27, 0.04), 0 18px 40px -20px rgba(24, 24, 27, 0.16)',
-    light: '#18181b',
-    fill: 0.28,
-    edge: 0.7
+    border: 'rgba(116, 103, 238, 0.18)',
+    shadow: '0 1px 2px rgba(72, 80, 140, 0.04), 0 20px 44px -24px rgba(84, 88, 170, 0.22)',
+    light: '#7467ee',
+    fill: 0.42,
+    edge: 0.84
   }
 };
 

@@ -13,6 +13,9 @@ import Link from "next/link";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import BlurText from "@/components/reactbits/BlurText";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import AuroraBackground from "@/components/reactbits/AuroraBackground";
+import GradientText from "@/components/reactbits/GradientText";
+import GradientBorder from "@/components/reactbits/GradientBorder";
 
 type ApplicationStatus =
   | "DRAFT" | "READY" | "SENT" | "REPLIED" | "INTERVIEW"
@@ -119,7 +122,7 @@ function StatusPill({ status }: { status: ApplicationStatus }) {
 function StatCard({ title, value, note, trend, icon: Icon }: {
   title: string; value: number; note: string; trend: string; icon: typeof Mail;
 }) {
-  return <SpotlightCard theme="light" spotlightColor="#111111" intensity={0.1} spotlightSize={210} className="!rounded-2xl !p-5">
+  return <GradientBorder className="h-full"><SpotlightCard theme="light" spotlightColor="#7467ee" intensity={0.18} spotlightSize={230} className="h-full !rounded-[17px] !p-5">
     <div className="flex items-start justify-between">
       <div className="text-[12px] text-neutral-500">{title}</div>
       <span className="grid size-8 place-items-center rounded-xl bg-neutral-100 text-neutral-700"><Icon size={15}/></span>
@@ -129,7 +132,7 @@ function StatCard({ title, value, note, trend, icon: Icon }: {
       <span className="flex items-center gap-1 text-[10px] text-neutral-400"><ArrowUpRight size={12}/>{trend}</span>
     </div>
     <div className="mt-2 text-[11px] text-neutral-400">{note}</div>
-  </SpotlightCard>;
+  </SpotlightCard></GradientBorder>;
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -528,11 +531,12 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     setShowComposer(true);
   }
 
-  return <main className="min-h-screen bg-white lg:flex">
+  return <main className="jobmail-app-shell min-h-screen bg-white lg:flex">
+    <AuroraBackground variant="dashboard" />
     <aside className={"app-sidebar " + (mobileNav ? "block" : "hidden") + " lg:flex"}>
       <Link href="/" className="mb-10 flex items-center gap-2 px-2 text-[17px] font-bold tracking-[-.06em]">
-        <span className="grid size-8 place-items-center rounded-[10px] bg-black text-white"><Send size={15}/></span>
-        jobmail<span className="text-neutral-400">.</span>
+        <span className="brand-mark grid size-8 place-items-center rounded-[11px] text-white"><Send size={15}/></span>
+        <GradientText>jobmail.</GradientText>
       </Link>
       <div className="mb-3 px-3 eyebrow text-neutral-400">Workspace</div>
       <nav className="sidebar-nav space-y-1">
@@ -756,7 +760,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             <div className="mt-6 flex justify-end"><button disabled={busy === "settings"} className="btn-black disabled:opacity-40">{busy === "settings" ? <Loader2 size={14} className="animate-spin"/> : <Save size={14}/>} Save settings</button></div>
           </form>
           <div className="panel mt-4 p-5">
-            <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-neutral-100"><Mail size={18}/></span><div className="min-w-0 flex-1"><div className="text-[13px] font-semibold">Google Gmail</div><div className="mt-1 text-[10px] text-neutral-400">Send approved applications and sync recruiter replies</div></div><span className={"status-pill " + (mailbox ? "status-replied" : "status-pending")}>{mailbox ? "Connected" : "Not connected"}</span></div>
+            <div className="flex items-center gap-3"><span className="stat-icon grid size-10 place-items-center rounded-xl bg-neutral-100"><Mail size={18}/></span><div className="min-w-0 flex-1"><div className="text-[13px] font-semibold">Google Gmail</div><div className="mt-1 text-[10px] text-neutral-400">Send approved applications and sync recruiter replies</div></div><span className={"status-pill " + (mailbox ? "status-replied" : "status-pending")}>{mailbox ? "Connected" : "Not connected"}</span></div>
             {mailbox ? <><div className="mt-4 rounded-xl bg-neutral-50 p-3 text-xs"><div className="font-semibold">{mailbox.email}</div><div className="mt-1 text-[10px] text-neutral-400">Last synced: {formatDate(mailbox.lastSyncedAt)}</div></div><div className="mt-4 flex flex-wrap gap-2"><button onClick={() => void syncInbox()} disabled={busy === "sync"} className="btn-outline !py-2.5"><RefreshCw size={13}/> Sync inbox</button><button onClick={() => void disconnectMailbox()} disabled={busy === "mailbox"} className="btn-outline !py-2.5">Disconnect Gmail</button></div></> : <><a href="/api/mailboxes/gmail/connect" className="btn-black mt-5">Connect Gmail <ArrowUpRight size={13}/></a><p className="mt-3 text-[10px] leading-5 text-neutral-400">Google OAuth is used. JobMail never asks for your Gmail password. Server-side Google OAuth credentials must be configured by the app owner.</p></>}
           </div>
           <div className="panel mt-4 p-5">
