@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MailboxProvider {
+  GMAIL
+  OUTLOOK
+}
+
+enum MailboxStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+}
+
+enum RecipientStatus {
+  NEW
+  CONTACTED
+  REPLIED
+  DO_NOT_CONTACT
+}
+
+enum ApplicationStatus {
+  DRAFT
+  READY
+  SENT
+  REPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+  WITHDRAWN
+}
+
+enum EmailDirection {
+  OUTBOUND
+  INBOUND
+}
+
+enum EmailSendStatus {
+  DRAFT
+  QUEUED
+  SENT
+  FAILED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  mailboxes     ConnectedMailbox[]
+  resumes       Resume[]
+  templates     EmailTemplate[]
+  recipients    Recipient[]
+  applications  Application[]
+  auditLogs     AuditLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model ConnectedMailbox {
+  id                       String          @id @default(cuid())
+  userId                   String
+  provider                 MailboxProvider
+  email                    String
+  displayName              String?
+  encryptedAccessToken     String          @db.Text
+  encryptedRefreshToken    String?         @db.Text
+  accessTokenExpiresAt     DateTime?
+  scopes                   String[]        @default([])
+  providerHistoryId        String?
+  watchExpiresAt           DateTime?
+  status                   MailboxStatus   @default(CONNECTED)
+  connectedAt              DateTime        @default(now())
+  lastSyncedAt             DateTime?
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+  threads      EmailThread[]
+
+  @@unique([userId, email])
+  @@index([userId, provider])
+}
+
+model Resume {
+  id          String   @id @default(cuid())
+  userId      String
+  fileName    String
+  storageKey  String   @unique
+  mimeType    String   @default("application/pdf")
+  sizeBytes   Int
+  checksum    String?
+  isDefault   Boolean  @default(false)
+  uploadedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([userId, isDefault])
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  subject   String
+  body      String   @db.Text
+  signature String?  @db.Text
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([userId, isDefault])
+}
+
+model Recipient {
+  id              String          @id @default(cuid())
+  userId          String
+  email           String
+  fullName        String?
+  company         String?
+  roleTitle       String?
+  notes           String?         @db.Text
+  source           String?
+  status           RecipientStatus @default(NEW)
+  lastContactedAt  DateTime?
+  optedOutAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@unique([userId, email])
+  @@index([userId, status])
+}
+
+model Application {
+  id                     String            @id @default(cuid())
+  userId                 String
+  recipientId            String
+  mailboxId              String?
+  resumeId               String?
+  templateId             String?
+  jobTitle               String?
+  companySnapshot        String?
+  recipientEmailSnapshot String
+  subject                String
+  status                 ApplicationStatus  @default(DRAFT)
+  sentAt                 DateTime?
+  lastActivityAt         DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient Recipient        @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  mailbox   ConnectedMailbox? @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
+  resume    Resume?           @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  template  EmailTemplate?    @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  thread    EmailThread?
+  auditLogs AuditLog[]
+
+  @@index([userId, status])
+  @@index([recipientId])
+  @@index([mailboxId])
+  @@index([createdAt])
+}
+
+model EmailThread {
+  id                String    @id @default(cuid())
+  mailboxId         String
+  applicationId     String?   @unique
+  providerThreadId  String
+  subject           String?
+  snippet           String?   @db.Text
+  lastMessageAt     DateTime?
+  unreadCount       Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  mailbox     ConnectedMailbox @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  application Application?     @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  messages    EmailMessage[]
+
+  @@unique([mailboxId, providerThreadId])
+  @@index([mailboxId, lastMessageAt])
+}
+
+model EmailMessage {
+  id                 String           @id @default(cuid())
+  threadId           String
+  providerMessageId  String?          @unique
+  direction          EmailDirection
+  sendStatus         EmailSendStatus?
+  fromAddress        String
+  toAddresses        String[]         @default([])
+  ccAddresses        String[]         @default([])
+  subject            String?
+  textBody           String?          @db.Text
+  htmlBody           String?          @db.Text
+  sentAt             DateTime?
+  receivedAt         DateTime?
+  createdAt          DateTime         @default(now())
+
+  thread      EmailThread      @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  attachments EmailAttachment[]
+
+  @@index([threadId, createdAt])
+  @@index([direction, sendStatus])
+}
+
+model EmailAttachment {
+  id          String   @id @default(cuid())
+  messageId   String
+  fileName    String
+  mimeType    String
+  sizeBytes   Int
+  storageKey  String?
+  contentId   String?
+  createdAt   DateTime @default(now())
+
+  message EmailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  userId        String
+  applicationId String?
+  action        String
+  details       Json?
+  createdAt     DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([applicationId])
+}
