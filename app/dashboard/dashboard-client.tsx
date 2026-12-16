@@ -125,7 +125,7 @@ function StatCard({ title, value, note, trend, icon: Icon }: {
   return <GradientBorder className="h-full"><SpotlightCard theme="light" spotlightColor="#7467ee" intensity={0.18} spotlightSize={230} className="h-full !rounded-[17px] !p-5">
     <div className="flex items-start justify-between">
       <div className="text-[12px] text-neutral-500">{title}</div>
-      <span className="grid size-8 place-items-center rounded-xl bg-neutral-100 text-neutral-700"><Icon size={15}/></span>
+      <span className="stat-icon grid size-8 place-items-center rounded-xl"><Icon size={15}/></span>
     </div>
     <div className="mt-5 flex items-end justify-between">
       <div className="stat-number">{value.toString().padStart(2, "0")}</div>
@@ -551,7 +551,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
           </button>
         ))}
       </nav>
-      <div className="mt-auto rounded-2xl bg-[#f7f7f6] p-4">
+      <div className="workspace-tip mt-auto rounded-2xl p-4">
         <div className="flex items-center gap-2 text-[12px] font-semibold"><Sparkles size={14}/> Keep it personal</div>
         <p className="mt-2 text-[11px] leading-5 text-neutral-500">Review every email before sending. Thoughtful outreach beats a mass blast.</p>
         <button onClick={startCompose} className="mt-3 text-[11px] font-semibold underline underline-offset-4">Write an email</button>
@@ -592,7 +592,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
                 <div className="eyebrow text-neutral-400">YOUR JOB SEARCH AT A GLANCE</div>
-                <BlurText text={"Good morning, " + (user.name?.trim().split(/\s+/)[0] || "there") + "."} effect="focus" stepDuration={0.35} className="mt-2 text-3xl font-semibold tracking-[-.06em] sm:text-4xl"/>
+                <BlurText text={"Good morning, " + (user.name?.trim().split(/\s+/)[0] || "there") + "."} effect="focus" stepDuration={0.35} className="gradient-heading mt-2 text-3xl font-semibold tracking-[-.06em] sm:text-4xl"/>
                 <p className="mt-2 text-sm text-neutral-500">A little progress every day adds up. Here’s your outreach pulse.</p>
               </div>
               <button onClick={startCompose} className="btn-outline"><SquarePen size={14}/> Compose an application</button>
