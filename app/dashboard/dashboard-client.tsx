@@ -16,7 +16,7 @@ import SpotlightCard from "@/components/reactbits/SpotlightCard";
 
 type ApplicationStatus =
   | "DRAFT" | "READY" | "SENT" | "REPLIED" | "INTERVIEW"
-  | "OFFER" | "REJECTED" | "WITHDRAWN";
+  | "OFFER" | "REJECTED" | "WITHDRAWN" | "SENDING";
 type Application = {
   id: string;
   companySnapshot: string | null;
@@ -79,7 +79,7 @@ const navItems = [
 ];
 
 const statusLabels: Record<ApplicationStatus, string> = {
-  DRAFT: "Draft", READY: "Ready", SENT: "Pending", REPLIED: "Replied",
+  DRAFT: "Draft", READY: "Ready", SENDING: "Sending", SENT: "Pending", REPLIED: "Replied",
   INTERVIEW: "Interview", OFFER: "Offer", REJECTED: "Rejected", WITHDRAWN: "Withdrawn",
 };
 
@@ -109,7 +109,9 @@ function StatusPill({ status }: { status: ApplicationStatus }) {
     ? "status-replied"
     : status === "SENT" || status === "INTERVIEW"
       ? "status-pending"
-      : status === "REJECTED" || status === "WITHDRAWN"
+      : status === "SENDING"
+        ? "status-pending"
+        : status === "REJECTED" || status === "WITHDRAWN"
         ? "status-failed" : "status-demo";
   return <span className={"status-pill " + css}><span className="size-1.5 rounded-full bg-current" />{statusLabels[status]}</span>;
 }

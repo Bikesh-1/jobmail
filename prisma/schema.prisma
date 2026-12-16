@@ -28,6 +28,7 @@ enum RecipientStatus {
 enum ApplicationStatus {
   DRAFT
   READY
+  SENDING
   SENT
   REPLIED
   INTERVIEW
