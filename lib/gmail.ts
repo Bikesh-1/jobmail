@@ -148,16 +148,28 @@ function parseSender(value: string) {
 export async function syncGmailInbox(mailbox: MailboxTokenRecord) {
   const prisma = getPrismaClient();
   const accessToken = await getMailboxAccessToken(mailbox);
-  const query = new URLSearchParams({ maxResults: "30", q: "in:inbox newer_than:60d" });
-  const listResponse = await fetch(
-    "https://gmail.googleapis.com/gmail/v1/users/me/messages?" + query.toString(),
-    { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" }
-  );
-  const listPayload = await listResponse.json() as { messages?: Array<{ id: string; threadId: string }>; error?: { message?: string } };
-  if (!listResponse.ok) throw new Error(listPayload.error?.message || "Could not read Gmail inbox.");
+  const messageItems: Array<{ id: string; threadId: string }> = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < 5; page += 1) {
+    const query = new URLSearchParams({ maxResults: "100", q: "in:inbox newer_than:60d" });
+    if (pageToken) query.set("pageToken", pageToken);
+    const listResponse = await fetch(
+      "https://gmail.googleapis.com/gmail/v1/users/me/messages?" + query.toString(),
+      { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" }
+    );
+    const listPayload = await listResponse.json() as {
+      messages?: Array<{ id: string; threadId: string }>;
+      nextPageToken?: string;
+      error?: { message?: string };
+    };
+    if (!listResponse.ok) throw new Error(listPayload.error?.message || "Could not read Gmail inbox.");
+    messageItems.push(...(listPayload.messages ?? []));
+    pageToken = listPayload.nextPageToken;
+    if (!pageToken) break;
+  }
 
   let imported = 0;
-  for (const item of listPayload.messages ?? []) {
+  for (const item of messageItems) {
     const exists = await prisma.emailMessage.findUnique({ where: { providerMessageId: item.id }, select: { id: true } });
     if (exists) continue;
 

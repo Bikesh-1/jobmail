@@ -188,6 +188,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   );
   const [resumeId, setResumeId] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [editingApplicationId, setEditingApplicationId] = useState<string | null>(null);
 
   const mailbox = dashboard?.mailbox ?? mailboxes.find(item => item.status === "CONNECTED") ?? null;
   const heading = navItems.find(item => item.id === section)?.label ?? "Overview";
@@ -267,6 +268,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     else {
       setSection(id);
       setSearch("");
+      if (id === "inbox" && settings.syncEnabled && mailbox) void syncInbox();
     }
     setMobileNav(false);
   }
@@ -290,17 +292,28 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     setBusy(sendNow ? "send" : "draft");
     setError("");
     try {
-      const result = await api<{ application: Application }>("/api/applications", {
-        method: "POST",
-        body: JSON.stringify({
-          recipientEmail: recipient.trim(),
-          company: company.trim(),
-          role: role.trim(),
-          subject: subject.trim(),
-          body: body.trim(),
-          resumeId: resumeId || null,
-        }),
-      });
+      const payload = {
+        recipientEmail: recipient.trim(),
+        company: company.trim(),
+        role: role.trim(),
+        subject: subject.trim(),
+        body: body.trim(),
+        resumeId: resumeId || null,
+      };
+      const result = editingApplicationId
+        ? await api<{ application: Application }>("/api/applications/" + editingApplicationId, {
+            method: "PATCH",
+            body: JSON.stringify({
+              company: company.trim(),
+              jobTitle: role.trim(),
+              subject: subject.trim(),
+              body: body.trim(),
+            }),
+          })
+        : await api<{ application: Application }>("/api/applications", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
       if (sendNow) {
         await api("/api/email/send", {
           method: "POST",
@@ -311,6 +324,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         setNotice("Draft saved to your applications.");
       }
       setShowComposer(false);
+      setEditingApplicationId(null);
       setRecipient("");
       setCompany("");
       setRole("");
@@ -466,6 +480,13 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
 
   function startCompose() {
     setError("");
+    setEditingApplicationId(null);
+    setRecipient("");
+    setCompany("");
+    setRole("");
+    setSubject("Application for Software Engineer Role");
+    setBody("Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name"));
+    setResumeId(resumes.find(item => item.isDefault)?.id || "");
     setShowComposer(true);
   }
 
@@ -600,7 +621,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
                     <td className="px-3 py-4 text-neutral-500">{formatDate(item.sentAt || item.createdAt)}</td>
                     <td className="px-3 py-4">
                       <select value={item.status} disabled={busy === "application-" + item.id} onChange={event => void updateApplicationStatus(item.id, event.target.value as ApplicationStatus)} className="max-w-32 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-[10px]">
-                        {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        {Object.entries(statusLabels).filter(([value]) => value !== "SENDING").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </td>
                     <td className="px-5 py-4 text-right"><button onClick={() => setSelectedApplication(item)} className="text-neutral-500 hover:text-black" aria-label="Application details"><ExternalLink size={14}/></button></td>
@@ -743,7 +764,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         <div className="mt-5 grid gap-3 rounded-xl bg-neutral-50 p-4 text-xs sm:grid-cols-2"><div><div className="text-[10px] text-neutral-400">Recruiter</div><div className="mt-1 font-medium">{selectedApplication.recipientEmailSnapshot}</div></div><div><div className="text-[10px] text-neutral-400">Status</div><div className="mt-1"><StatusPill status={selectedApplication.status}/></div></div><div><div className="text-[10px] text-neutral-400">Created</div><div className="mt-1">{formatDate(selectedApplication.createdAt)}</div></div><div><div className="text-[10px] text-neutral-400">Sent</div><div className="mt-1">{formatDate(selectedApplication.sentAt)}</div></div></div>
         <div className="mt-5"><div className="text-[11px] font-semibold">Subject</div><p className="mt-1 text-xs text-neutral-600">{selectedApplication.subject}</p></div>
         <div className="mt-4"><div className="text-[11px] font-semibold">Email content</div><p className="mt-2 whitespace-pre-wrap rounded-xl border border-neutral-100 p-4 text-xs leading-6 text-neutral-600">{selectedApplication.draftBody || "No saved message content."}</p></div>
-        <div className="mt-5 flex justify-between gap-2"><button onClick={() => void deleteApplication(selectedApplication.id)} className="btn-outline !text-red-600"><Trash2 size={13}/> Delete</button><div className="flex gap-2"><button onClick={() => setSelectedApplication(null)} className="btn-outline">Close</button>{selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setRecipient(selectedApplication.recipientEmailSnapshot); setCompany(selectedApplication.companySnapshot || ""); setRole(selectedApplication.jobTitle || ""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-black"><SquarePen size={13}/> Edit draft</button>}</div></div>
+        <div className="mt-5 flex justify-between gap-2"><button onClick={() => void deleteApplication(selectedApplication.id)} className="btn-outline !text-red-600"><Trash2 size={13}/> Delete</button><div className="flex gap-2"><button onClick={() => setSelectedApplication(null)} className="btn-outline">Close</button>{selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipient(selectedApplication.recipientEmailSnapshot); setCompany(selectedApplication.companySnapshot || ""); setRole(selectedApplication.jobTitle || ""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-black"><SquarePen size={13}/> Edit draft</button>}</div></div>
       </div>
     </div>}
 
