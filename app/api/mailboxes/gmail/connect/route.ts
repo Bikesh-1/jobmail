@@ -7,10 +7,18 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const user = await requireUser();
   if (!user) return NextResponse.redirect(new URL("/login", request.url));
+
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || new URL("/api/mailboxes/gmail/callback", request.url).toString();
-  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const encryptionKey = process.env.MAIL_TOKEN_ENCRYPTION_KEY;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI ||
+    new URL("/api/mailboxes/gmail/callback", request.url).toString();
+
+  if (!clientId || !clientSecret) {
     return NextResponse.redirect(new URL("/dashboard?gmail=missing-config", request.url));
+  }
+  if (!encryptionKey || encryptionKey.length < 32) {
+    return NextResponse.redirect(new URL("/dashboard?gmail=encryption-key-missing", request.url));
   }
 
   const state = randomBytes(32).toString("base64url");

@@ -243,10 +243,18 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     if (gmailStatus) {
       const messages: Record<string, string> = {
         connected: "Gmail connected successfully. You can now send reviewed applications and sync replies.",
-        "missing-config": "Add Google OAuth credentials to the server environment before connecting Gmail.",
-        denied: "Google did not approve the Gmail connection.",
-        "invalid-state": "The Gmail connection expired or could not be verified. Please try again.",
-        error: "Gmail connection failed. Check Google OAuth settings and try again.",
+        "missing-config": "Google OAuth Client ID or Client Secret is missing from the server environment.",
+        "encryption-key-missing": "MAIL_TOKEN_ENCRYPTION_KEY is missing or shorter than 32 characters. Add a random 32-byte key to .env.local and restart JobMail.",
+        denied: "Google did not approve the Gmail connection. Check that this Google account is listed under Google Auth Platform → Audience → Test users.",
+        "invalid-state": "The Gmail connection expired or could not be verified. Start Connect Gmail again.",
+        "oauth-client-invalid": "Google rejected the OAuth Client ID/Secret. Copy both values from the same Web application client, update .env.local, and restart JobMail.",
+        "oauth-code-invalid": "Google rejected the one-time OAuth code. Check that GOOGLE_REDIRECT_URI exactly matches the Google Console redirect URI, then reconnect.",
+        "oauth-token-failed": "Google could not exchange the authorization code. Check Client ID, Client Secret and redirect URI; see the server terminal for the Google error code.",
+        "gmail-profile-failed": "Gmail API could not read the connected mailbox. Confirm Gmail API is enabled and the Gmail readonly scope was approved.",
+        "refresh-token-missing": "Google did not return a refresh token. Remove JobMail access from your Google Account, then connect Gmail again.",
+        "mailbox-storage-failed": "Google login worked, but JobMail could not save the connected mailbox. Check Neon connectivity, schema and server logs.",
+        "oauth-callback-failed": "Gmail authorization failed inside JobMail. Check the server terminal for the failing OAuth stage.",
+        error: "Gmail connection failed. Check the message and server logs for the exact OAuth stage.",
       };
       setNotice(messages[gmailStatus] || "Gmail connection status: " + gmailStatus);
       window.history.replaceState({}, "", "/dashboard");
