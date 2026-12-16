@@ -38,6 +38,7 @@ export async function POST(request: NextRequest) {
     ]);
 
     if (!application) return NextResponse.json({ error: "Application draft not found." }, { status: 404 });
+    const draftBody = application.draftBody;
     if (application.status !== "DRAFT" && application.status !== "READY") {
       return NextResponse.json({ error: "Only saved drafts can be sent. This application may already be sending or sent." }, { status: 409 });
     }
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "This recruiter has opted out and cannot be contacted." }, { status: 409 });
     }
     if (!mailbox) return NextResponse.json({ error: "Connect a Gmail mailbox in Settings before sending." }, { status: 409 });
-    if (!application.draftBody?.trim() || !application.subject.trim()) {
+    if (!draftBody?.trim() || !application.subject.trim()) {
       return NextResponse.json({ error: "The email subject and body are required." }, { status: 400 });
     }
 
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
         from: mailbox.email,
         to: application.recipientEmailSnapshot,
         subject: application.subject,
-        text: application.draftBody,
+        text: draftBody,
         attachment: application.resume?.fileData
           ? {
               fileName: application.resume.fileName,
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
           applicationId: application.id,
           providerThreadId: sent.threadId,
           subject: application.subject,
-          snippet: application.draftBody.slice(0, 400),
+          snippet: draftBody.slice(0, 400),
           lastMessageAt: sentAt,
         },
         update: {
