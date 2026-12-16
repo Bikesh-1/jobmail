@@ -5,13 +5,7 @@ import DashboardClient from "./dashboard-client";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  let user = null;
-
-  try {
-    user = await getCurrentUser();
-  } catch {
-    redirect("/login");
-  }
+  const user = await getCurrentUser().catch(() => null);
 
   if (!user) {
     redirect("/login");
