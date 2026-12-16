@@ -400,6 +400,8 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
 
   async function uploadResume(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Capture the form before awaiting: React clears event.currentTarget after the handler yields.
+    const formElement = event.currentTarget;
     if (!resumeFile) {
       setError("Choose a PDF resume first.");
       return;
@@ -412,7 +414,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
       form.set("isDefault", resumes.length === 0 ? "true" : "false");
       await api("/api/resumes", { method: "POST", body: form });
       setResumeFile(null);
-      event.currentTarget.reset();
+      formElement.reset();
       setNotice("Resume uploaded securely to your account.");
       await loadResumes();
     } catch (err) {
