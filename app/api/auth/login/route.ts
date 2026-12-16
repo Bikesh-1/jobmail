@@ -14,7 +14,11 @@ export async function POST(request: Request) {
   let payload: LoginPayload;
 
   try {
-    payload = (await request.json()) as LoginPayload;
+    const body: unknown = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    payload = body as LoginPayload;
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
