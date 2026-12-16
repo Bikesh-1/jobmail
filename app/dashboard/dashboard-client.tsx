@@ -304,7 +304,6 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         ? await api<{ application: Application }>("/api/applications/" + editingApplicationId, {
             method: "PATCH",
             body: JSON.stringify({
-              company: company.trim(),
               recipientEmail: recipient.trim(),
               company: company.trim(),
               jobTitle: role.trim(),

@@ -72,7 +72,7 @@ export async function sendGmailMessage(args: {
   subject: string;
   text: string;
   attachment?: Attachment | null;
-}) {
+}): Promise<{ id: string; threadId: string }> {
   const boundary = "jobmail_" + crypto.randomUUID().replace(/-/g, "");
   const lines = [
     "From: " + safeHeader(args.from),
@@ -110,10 +110,10 @@ export async function sendGmailMessage(args: {
     cache: "no-store",
   });
   const result = await response.json() as { id?: string; threadId?: string; error?: { message?: string } };
-  if (!response.ok || !result.id || !result.threadId) {
+  if (!response.ok || typeof result.id !== "string" || typeof result.threadId !== "string") {
     throw new Error(result.error?.message || "Gmail could not send this message.");
   }
-  return result;
+  return { id: result.id, threadId: result.threadId };
 }
 
 function readHeader(headers: Array<{ name?: string; value?: string }> = [], name: string) {
