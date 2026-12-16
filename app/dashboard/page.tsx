@@ -71,7 +71,23 @@ export default function DashboardPage() {
 
   function saveDraft(e: FormEvent) {
     e.preventDefault();
-    setNotice(recipients.length ? `Draft prepared for ${recipients.length} recipient(s). Connect Gmail to send it.` : "Add at least one recipient to prepare this draft.");
+    if (!recipients.length) {
+      setNotice("Add at least one recipient to prepare this draft.");
+      return;
+    }
+    const drafts = recipients.map((email, index) => ({
+      id: Date.now() + index,
+      company: email.split("@")[1]?.split(".")[0] || "New company",
+      role: subject || "Job application",
+      email,
+      date: "Draft",
+      status: "Draft" as const,
+    }));
+    setApplications(current => [...drafts, ...current]);
+    setSection("applications");
+    setShowComposer(false);
+    setRecipients([]);
+    setNotice(`Prepared ${drafts.length} draft application(s). Connect Gmail to send them.`);
   }
 
   function openSection(id: string) {
