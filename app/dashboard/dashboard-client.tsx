@@ -623,7 +623,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
                     <td className="px-3 py-4 text-neutral-500">{formatDate(item.sentAt || item.createdAt)}</td>
                     <td className="px-3 py-4">
                       <select value={item.status} disabled={busy === "application-" + item.id} onChange={event => void updateApplicationStatus(item.id, event.target.value as ApplicationStatus)} className="max-w-32 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-[10px]">
-                        {Object.entries(statusLabels).filter(([value]) => value !== "SENDING").map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        {Object.entries(statusLabels).filter(([value]) => value !== "SENDING" && value !== "SENT" && ((value !== "DRAFT" && value !== "READY") || item.status === "DRAFT" || item.status === "READY")).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </td>
                     <td className="px-5 py-4 text-right"><button onClick={() => setSelectedApplication(item)} className="text-neutral-500 hover:text-black" aria-label="Application details"><ExternalLink size={14}/></button></td>

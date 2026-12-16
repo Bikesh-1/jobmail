@@ -51,6 +51,12 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (body.status && !allowedStatuses.includes(body.status)) {
       return NextResponse.json({ error: "Invalid application status." }, { status: 400 });
     }
+    if (body.status === "SENT" || body.status === "SENDING") {
+      return NextResponse.json({ error: "Email delivery status is controlled by the send workflow." }, { status: 400 });
+    }
+    if ((body.status === "DRAFT" || body.status === "READY") && existing.status !== "DRAFT" && existing.status !== "READY") {
+      return NextResponse.json({ error: "A sent application cannot be reset to a draft." }, { status: 409 });
+    }
 
     const isEditingMessage =
       body.recipientEmail !== undefined ||
