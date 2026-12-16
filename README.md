@@ -121,3 +121,13 @@ OAuth access and refresh tokens are encrypted server-side with AES-256-GCM using
 ## Licence
 
 This project's original application code is maintained in this repository. React Bits components retain their upstream licence and attribution requirements.
+
+
+## Troubleshooting Neon
+
+- Open `/api/health` on your app. It reports whether the runtime DATABASE_URL exists, whether its hostname is pooled, whether Neon is reachable, and whether the User/Session tables exist. It never returns connection strings or passwords.
+- The Next.js runtime reads `DATABASE_URL`. Set this to the full Neon pooled connection string from the Neon Console Connect dialog (connection pooling enabled; hostname contains `-pooler`).
+- Prisma schema commands read `DIRECT_URL`. Set this to the full direct connection string (connection pooling disabled; hostname does not contain `-pooler`).
+- If you rotated the Neon database password, update both URLs with the new password. URL-encode reserved password characters such as `@`, `/`, `#`, `?` and `%`.
+- After setting local `.env.local` values, restart `npm run dev`. In Vercel/other hosting, set the variables for the correct deployment environment and redeploy.
+- To create/update JobMail's tables after confirming the direct URL, run `npx prisma db push` and `npx prisma generate`.
