@@ -12,10 +12,11 @@ The repository contains a working **email/password authentication foundation** p
 - Server-side dashboard session guard and logout endpoint.
 - Prisma 7 schema for users, auth sessions/accounts, connected mailboxes, resumes, templates, recipients, applications, email threads/messages/attachments and audit logs.
 - Neon adapter-based Prisma client and separate pooled/direct connection configuration.
-- Dashboard overview, applications list, reply inbox, resume picker, settings and compose drawer.
+- Database-backed dashboard, application tracking, reply inbox, resume storage, profile and settings routes.
+- Gmail OAuth connection, outbound Gmail sending and manual inbox sync (requires Google Cloud OAuth credentials).
 - Official React Bits source components in `components/reactbits`: `BlurText`, `AnimatedContent`, `Magnet`, and `SpotlightCard`.
 
-**Not connected yet:** your Neon database credentials/schema deployment, email verification/password reset, Google OAuth, Gmail sending, private file storage and live Gmail reply synchronisation. The dashboard still uses illustrative application data and the compose flow only prepares a local draft preview. It does not send email.
+**External setup still required:** add your Neon pooled/direct URLs and Google OAuth credentials. Gmail is not connected until a user completes OAuth. Resumes are stored as private PDF bytes in the user's Neon record (5 MB maximum); for larger-scale production, move them to private object storage. Email sending is one recipient per application and requires an explicit Send action. Inbox replies are synced on demand; Gmail push notifications/background sync are not configured.
 
 ## Tech stack
 
@@ -34,7 +35,7 @@ The repository contains a working **email/password authentication foundation** p
 3. Copy both connection strings:
    - **Pooled** connection: hostname includes `-pooler`. Use this as `DATABASE_URL` for application requests.
    - **Direct** connection: hostname does not include `-pooler`. Use this as `DIRECT_URL` for Prisma CLI schema operations.
-4. Create `.env.local` in the project root using the same keys as `.env.example`. Paste the actual values locally; never commit them or share them in chat.
+4. Create `.env.local` in the project root using the keys in `.env.example`. Set a random `MAIL_TOKEN_ENCRYPTION_KEY` of at least 32 characters. Paste actual values locally; never commit or share them.
 5. Install dependencies and create the tables:
 
 ```bash
@@ -63,6 +64,16 @@ Add both `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) to the hosting provid
 - `POST /api/auth/login` — verify credentials and start a session.
 - `POST /api/auth/logout` — revoke the current session.
 - `GET /api/auth/me` — return the current authenticated user.
+- `GET /api/dashboard` — real metrics, recent applications, inbox activity and mailbox state.
+- `GET|POST /api/applications`; `GET|PATCH|DELETE /api/applications/:id` — application tracking and drafts.
+- `GET|POST /api/recipients` — recruiter contacts.
+- `GET|POST /api/templates`; `GET|PATCH|DELETE /api/templates/:id` — email templates.
+- `GET|POST /api/resumes`; `PATCH|DELETE /api/resumes/:id`; `GET /api/resumes/:id/download` — private PDF upload and download.
+- `GET|PATCH /api/profile` and `GET|PATCH /api/settings` — profile and workspace preferences.
+- `GET /api/mailboxes`; `GET /api/mailboxes/gmail/connect`; `GET /api/mailboxes/gmail/callback`; `POST /api/mailboxes/gmail/disconnect` — Gmail OAuth lifecycle.
+- `POST /api/email/send` — send one reviewed application email through Gmail and persist the message/thread.
+- `GET /api/inbox`; `GET /api/inbox/:id`; `POST /api/inbox/sync` — inbox listing, thread detail and manual Gmail reply sync.
+- `GET /api/health` — application/database health check.
 
 Passwords are hashed with bcrypt. Session cookie is HttpOnly and Secure in production. This first iteration does not include email verification, password reset, or distributed rate limiting; add those before treating authentication as production-hardened.
 
@@ -88,14 +99,14 @@ Use `db:push` for the initial development setup. Before a production deployment,
 - **EmailThread / EmailMessage / EmailAttachment** — provider thread IDs and incoming/outgoing conversation history.
 - **AuditLog** — application activity trail.
 
-OAuth token values are modelled as encrypted fields. The application must encrypt/decrypt them server-side with a key kept outside the database before the mailbox integration is enabled.
+OAuth access and refresh tokens are encrypted server-side with AES-256-GCM using `MAIL_TOKEN_ENCRYPTION_KEY`; keep this key only in the hosting environment. Never return tokens to the browser.
 
 ## Security principles
 
 - Never ask users for their Gmail password.
 - Use Google OAuth; keep refresh tokens encrypted and server-side.
 - Request only the Gmail scopes needed by the feature.
-- Keep resumes private and validate file type and size on the server.
+- Keep resumes private, enforce PDF magic-byte/type and size checks on the server, and serve them only through authenticated owner-checked routes.
 - Require explicit user review before each send; apply per-account sending limits and audit logs.
 - Do not expose provider tokens or uploaded resume URLs to the browser.
 - Keep `.env.local` and production secrets out of Git.
