@@ -2,18 +2,45 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Mail, LockKeyhole, Send } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import BlurText from "@/components/reactbits/BlurText";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
   const [notice,setNotice] = useState("");
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  const [busy,setBusy] = useState(false);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setNotice("Authentication is not connected yet. This is the JobMail interface preview.");
+    setNotice("");
+    setBusy(true);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setNotice(data.error || "Could not log in. Please check your details.");
+        return;
+      }
+
+      router.replace("/dashboard");
+      router.refresh();
+    } catch {
+      setNotice("Unable to reach JobMail. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
+
   return <main className="grid min-h-screen lg:grid-cols-2">
     <section className="relative hidden overflow-hidden bg-[#f7f7f6] p-12 lg:flex lg:flex-col lg:justify-between">
       <Link href="/" className="flex items-center gap-2 text-[17px] font-bold tracking-[-.06em]"><span className="grid size-8 place-items-center rounded-[10px] bg-black text-white"><Send size={15}/></span> jobmail.</Link>
@@ -25,11 +52,10 @@ export default function LoginPage() {
         <Link href="/" className="mb-12 inline-flex items-center gap-2 text-xs text-neutral-400 hover:text-black"><ArrowLeft size={14}/> Back to home</Link>
         <div className="mb-8"><div className="eyebrow text-neutral-400">YOUR WORKSPACE AWAITS</div><h1 className="mt-3 text-3xl font-semibold tracking-[-.06em]">Log in to JobMail</h1><p className="mt-2 text-sm text-neutral-500">Enter your details to continue.</p></div>
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div><label className="label" htmlFor="email">Email address</label><div className="relative"><Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16}/><input id="email" type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="input-field pl-10"/></div></div>
-          <div><label className="label" htmlFor="password">Password</label><div className="relative"><LockKeyhole className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16}/><input id="password" type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" className="input-field pl-10"/></div></div>
-          <div className="flex justify-end"><button type="button" onClick={()=>setNotice("Password recovery will be enabled when authentication is connected.")} className="text-xs font-semibold text-neutral-500 hover:text-black">Forgot password?</button></div>
-          <button className="btn-black w-full py-3.5" type="submit">Continue <ArrowRight size={15}/></button>
-          {notice && <p role="status" className="rounded-xl bg-neutral-100 p-3 text-xs leading-5 text-neutral-600">{notice}</p>}
+          <div><label className="label" htmlFor="email">Email address</label><div className="relative"><Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16}/><input id="email" name="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" className="input-field pl-10"/></div></div>
+          <div><label className="label" htmlFor="password">Password</label><div className="relative"><LockKeyhole className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16}/><input id="password" name="password" type="password" autoComplete="current-password" minLength={8} maxLength={72} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" className="input-field pl-10"/></div></div>
+          <button disabled={busy} className="btn-black w-full py-3.5 disabled:cursor-not-allowed disabled:opacity-60" type="submit">{busy ? "Signing in..." : "Continue"} <ArrowRight size={15}/></button>
+          {notice && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs leading-5 text-red-700">{notice}</p>}
         </form>
         <p className="mt-8 text-center text-sm text-neutral-500">New to JobMail? <Link href="/signup" className="font-semibold text-black">Create an account</Link></p>
       </AnimatedContent>
