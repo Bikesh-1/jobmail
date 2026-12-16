@@ -180,9 +180,8 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   const [busy, setBusy] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const [recipient, setRecipient] = useState("");
-  const [company, setCompany] = useState("");
-  const [role, setRole] = useState("");
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [recipientInput, setRecipientInput] = useState("");
   const [subject, setSubject] = useState("Application for Software Engineer Role");
   const [body, setBody] = useState(
     "Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name")
@@ -293,52 +292,115 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     }
   }
 
+  async function addRecipientEmails(rawValue = recipientInput) {
+    const values = rawValue
+      .split(/[\s,;]+/)
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
+    if (values.length === 0) return;
+
+    const invalid = values.filter(value => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+    const valid = values.filter(value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+    const nextRecipients = Array.from(new Set([...recipients, ...valid]));
+    setRecipients(nextRecipients.slice(0, 25));
+    setRecipientInput("");
+
+    if (invalid.length) {
+      setError("Invalid email address" + (invalid.length > 1 ? "es" : "") + ": " + invalid.join(", "));
+    } else if (nextRecipients.length > 25) {
+      setError("You can add up to 25 recipients at a time.");
+    } else {
+      setError("");
+    }
+  }
+
+  function removeRecipient(email: string) {
+    setRecipients(current => current.filter(item => item !== email));
+  }
+
   async function createApplication(sendNow: boolean) {
-    if (!recipient.trim() || !subject.trim() || !body.trim()) {
-      setError("Recruiter email, subject and message are required.");
+    const typedEmails = recipientInput
+      .split(/[\s,;]+/)
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
+    const allRecipients = Array.from(new Set([...recipients, ...typedEmails]));
+    const invalid = allRecipients.filter(value => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+
+    if (allRecipients.length === 0 || invalid.length > 0) {
+      setError(invalid.length
+        ? "Please correct these email addresses: " + invalid.join(", ")
+        : "Add at least one recruiter email address.");
       return;
     }
+    if (allRecipients.length > 25) {
+      setError("You can add up to 25 recipients at a time.");
+      return;
+    }
+    if (editingApplicationId && allRecipients.length !== 1) {
+      setError("An existing draft can have one recipient. Create a new email to contact multiple people.");
+      return;
+    }
+    if (!subject.trim() || !body.trim()) {
+      setError("Email subject and message are required.");
+      return;
+    }
+
     setBusy(sendNow ? "send" : "draft");
     setError("");
     try {
-      const payload = {
-        recipientEmail: recipient.trim(),
-        company: company.trim(),
-        role: role.trim(),
-        subject: subject.trim(),
-        body: body.trim(),
-        resumeId: resumeId || null,
-      };
-      const result = editingApplicationId
-        ? await api<{ application: Application }>("/api/applications/" + editingApplicationId, {
-            method: "PATCH",
-            body: JSON.stringify({
-              recipientEmail: recipient.trim(),
-              company: company.trim(),
-              jobTitle: role.trim(),
-              subject: subject.trim(),
-              body: body.trim(),
-              resumeId: resumeId || null,
-            }),
-          })
-        : await api<{ application: Application }>("/api/applications", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
-      if (sendNow) {
-        await api("/api/email/send", {
-          method: "POST",
-          body: JSON.stringify({ applicationId: result.application.id }),
+      let savedApplications: Application[];
+      if (editingApplicationId) {
+        const result = await api<{ application: Application }>("/api/applications/" + editingApplicationId, {
+          method: "PATCH",
+          body: JSON.stringify({
+            recipientEmail: allRecipients[0],
+            subject: subject.trim(),
+            body: body.trim(),
+            resumeId: resumeId || null,
+          }),
         });
-        setNotice("Your application email was sent successfully.");
+        savedApplications = [result.application];
       } else {
-        setNotice("Draft saved to your applications.");
+        const result = await api<{ applications: Application[] }>("/api/applications", {
+          method: "POST",
+          body: JSON.stringify({
+            recipientEmails: allRecipients,
+            subject: subject.trim(),
+            body: body.trim(),
+            resumeId: resumeId || null,
+          }),
+        });
+        savedApplications = result.applications;
       }
+
+      if (sendNow) {
+        let sentCount = 0;
+        const failures: string[] = [];
+        for (const application of savedApplications) {
+          try {
+            await api("/api/email/send", {
+              method: "POST",
+              body: JSON.stringify({ applicationId: application.id }),
+            });
+            sentCount += 1;
+          } catch (sendError) {
+            failures.push(
+              application.recipientEmailSnapshot + ": " +
+              (sendError instanceof Error ? sendError.message : "Send failed")
+            );
+          }
+        }
+        setNotice("Sent " + sentCount + " of " + savedApplications.length + " email(s). " +
+          (failures.length ? "Unsent drafts remain saved so you can retry them." : "All emails were sent successfully."));
+        if (failures.length) setError(failures.join("\n"));
+      } else {
+        setNotice(savedApplications.length + " separate draft(s) saved for " + savedApplications.length + " recipient(s).");
+      }
+
       setShowComposer(false);
       setEditingApplicationId(null);
-      setRecipient("");
-      setCompany("");
-      setRole("");
+      setRecipients([]);
+      setRecipientInput("");
       await Promise.all([loadDashboard(), loadApplications(), loadInbox()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save this application.");
@@ -520,9 +582,8 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   function startCompose() {
     setError("");
     setEditingApplicationId(null);
-    setRecipient("");
-    setCompany("");
-    setRole("");
+    setRecipients([]);
+    setRecipientInput("");
     setSubject("Application for Software Engineer Role");
     setBody("Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name"));
     setResumeId(resumes.find(item => item.isDefault)?.id || "");
@@ -770,13 +831,50 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
 
     {showComposer && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" onMouseDown={event => { if (event.target === event.currentTarget) setShowComposer(false); }}>
       <div className="max-h-[94vh] w-full max-w-[720px] overflow-y-auto rounded-t-3xl border border-neutral-200 bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
-        <div className="flex items-start justify-between"><div><div className="eyebrow text-neutral-400">NEW OUTREACH</div><h2 className="mt-2 text-2xl font-semibold tracking-[-.05em]">Compose application email</h2><p className="mt-1 text-[11px] text-neutral-400">Save a draft or send it through your connected Gmail account.</p></div><button onClick={() => setShowComposer(false)} className="grid size-9 place-items-center rounded-full bg-neutral-100"><X size={16}/></button></div>
+        <div className="flex items-start justify-between"><div><div className="eyebrow text-neutral-400">NEW OUTREACH</div><h2 className="mt-2 text-2xl font-semibold tracking-[-.05em]">Compose application email</h2><p className="mt-1 text-[11px] text-neutral-400">Add multiple recipients. JobMail sends a separate email to each person.</p></div><button onClick={() => setShowComposer(false)} className="grid size-9 place-items-center rounded-full bg-neutral-100"><X size={16}/></button></div>
         {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</div>}
         <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void createApplication(false); }} className="mt-6 space-y-4">
-          <div><label className="label" htmlFor="recruiter-email">Recruiter email address</label><input required id="recruiter-email" type="email" value={recipient} onChange={event => setRecipient(event.target.value)} placeholder="hiring@company.com" className="input-field"/></div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label" htmlFor="company">Company</label><input id="company" value={company} onChange={event => setCompany(event.target.value)} placeholder="Company name" className="input-field"/></div>
-            <div><label className="label" htmlFor="role">Job title</label><input id="role" value={role} onChange={event => setRole(event.target.value)} placeholder="Software Engineer Intern" className="input-field"/></div>
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label className="label mb-0" htmlFor="recruiter-email">Recruiter email addresses</label>
+              <span className="text-[10px] text-neutral-400">{recipients.length}/25 added</span>
+            </div>
+            <div className="rounded-xl border border-neutral-200 p-3 transition focus-within:border-red-300 focus-within:ring-2 focus-within:ring-red-50">
+              {recipients.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-2">
+                  {recipients.map(email => (
+                    <span key={email} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-2.5 py-1.5 text-[11px] text-neutral-700">
+                      <Mail size={12} className="shrink-0 text-red-500"/>
+                      <span className="max-w-[250px] truncate">{email}</span>
+                      <button type="button" onClick={() => removeRecipient(email)} disabled={busy !== ""} aria-label={"Remove " + email} className="text-neutral-400 hover:text-red-600"><X size={12}/></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <input
+                  id="recruiter-email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={recipientInput}
+                  disabled={busy !== ""}
+                  onChange={event => setRecipientInput(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" || event.key === "," || event.key === ";") {
+                      event.preventDefault();
+                      void addRecipientEmails();
+                    }
+                  }}
+                  placeholder="Type an email and press Enter, or paste multiple addresses"
+                  className="min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-sm outline-none focus:ring-0"
+                />
+                <button type="button" onClick={() => void addRecipientEmails()} disabled={!recipientInput.trim() || busy !== ""} className="btn-outline !px-3 !py-2 text-xs disabled:opacity-40">
+                  <Plus size={13}/> Add
+                </button>
+              </div>
+            </div>
+            <p className="mt-2 text-[10px] leading-5 text-neutral-400">Add up to 25 addresses. Each person receives a separate email, and every application is tracked individually. You can paste addresses separated by commas, spaces or new lines.</p>
           </div>
           <div><label className="label" htmlFor="subject">Subject</label><input required id="subject" value={subject} onChange={event => setSubject(event.target.value)} className="input-field"/></div>
           <div><label className="label" htmlFor="email-body">Email content</label><textarea required id="email-body" value={body} onChange={event => setBody(event.target.value)} rows={9} className="input-field resize-y leading-6"/></div>
@@ -815,7 +913,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
           <button onClick={() => void deleteApplication(selectedApplication.id)} className="btn-outline !text-red-600"><Trash2 size={13}/> Delete</button>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setSelectedApplication(null)} className="btn-outline">Close</button>
-            {selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipient(selectedApplication.recipientEmailSnapshot); setCompany(selectedApplication.companySnapshot || ""); setRole(selectedApplication.jobTitle || ""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-outline"><SquarePen size={13}/> Edit draft</button>}
+            {selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipients([selectedApplication.recipientEmailSnapshot]); setRecipientInput(""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-outline"><SquarePen size={13}/> Edit draft</button>}
             {(selectedApplication.status === "DRAFT" || selectedApplication.status === "READY") && (
               <button
                 onClick={() => void sendSavedApplication(selectedApplication.id)}
