@@ -73,6 +73,7 @@ type DashboardData = {
 const navItems = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "applications", label: "Applications", icon: BriefcaseBusiness },
+  { id: "jobs", label: "Saved jobs", icon: Search },
   { id: "inbox", label: "Reply inbox", icon: Inbox },
   { id: "compose", label: "Compose email", icon: SquarePen },
   { id: "resume", label: "Resume & profile", icon: FileText },
@@ -272,6 +273,11 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   ), [threads, search]);
 
   function openSection(id: string) {
+    if (id === "jobs") {
+      router.push("/jobs");
+      setMobileNav(false);
+      return;
+    }
     if (id === "compose") setShowComposer(true);
     else {
       setSection(id);
