@@ -23,6 +23,7 @@ export async function GET(_request: NextRequest, context: Context) {
         recipient: true,
         resume: { select: { id: true, fileName: true } },
         thread: { include: { messages: { orderBy: { createdAt: "asc" } } } },
+        job: { select: { id: true, title: true, company: true, location: true, jobUrl: true } },
       },
     });
     if (!application) return NextResponse.json({ error: "Application not found." }, { status: 404 });
@@ -42,7 +43,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     const prisma = getPrismaClient();
     const existing = await prisma.application.findFirst({
       where: { id, userId: user.id },
-      select: { id: true, status: true },
+      select: { id: true, status: true, jobId: true },
     });
     if (!existing) return NextResponse.json({ error: "Application not found." }, { status: 404 });
     if (existing.status === "SENDING") {
@@ -95,6 +96,22 @@ export async function PATCH(request: NextRequest, context: Context) {
       recipientFields = { recipientId: recipient.id, recipientEmailSnapshot: email };
     }
 
+    let jobFields: { jobId?: string | null } = {};
+    if (body.jobId !== undefined) {
+      if (body.jobId === null || body.jobId === "") {
+        jobFields = { jobId: null };
+      } else if (typeof body.jobId === "string") {
+        const job = await prisma.job.findFirst({
+          where: { id: body.jobId, userId: user.id },
+          select: { id: true },
+        });
+        if (!job) return NextResponse.json({ error: "Selected job was not found." }, { status: 404 });
+        jobFields = { jobId: job.id };
+      } else {
+        return NextResponse.json({ error: "Invalid saved job selection." }, { status: 400 });
+      }
+    }
+
     let resumeFields: { resumeId?: string | null } = {};
     if (body.resumeId !== undefined) {
       if (body.resumeId === null || body.resumeId === "") {
@@ -116,6 +133,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       data: {
         ...recipientFields,
         ...resumeFields,
+        ...jobFields,
         ...(typeof body.status === "string" ? { status: body.status } : {}),
         ...(typeof body.jobTitle === "string" ? { jobTitle: body.jobTitle.slice(0, 160) } : {}),
         ...(typeof body.company === "string" ? { companySnapshot: body.company.slice(0, 160) } : {}),
@@ -123,7 +141,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         ...(typeof body.body === "string" ? { draftBody: body.body.slice(0, 30000) } : {}),
         lastActivityAt: new Date(),
       },
-      include: { recipient: true, resume: { select: { id: true, fileName: true } } },
+      include: { recipient: true, resume: { select: { id: true, fileName: true } }, job: { select: { id: true, title: true, company: true, location: true, jobUrl: true } } },
     });
     await prisma.auditLog.create({
       data: {
