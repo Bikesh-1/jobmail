@@ -74,6 +74,19 @@ export async function POST(request: NextRequest) {
     }
 
     const prisma = getPrismaClient();
+    let jobId: string | null = null;
+    if (body.jobId !== undefined && body.jobId !== null && body.jobId !== "") {
+      if (typeof body.jobId !== "string") {
+        return NextResponse.json({ error: "Invalid saved job selection." }, { status: 400 });
+      }
+      const job = await prisma.job.findFirst({
+        where: { id: body.jobId, userId: user.id },
+        select: { id: true },
+      });
+      if (!job) return NextResponse.json({ error: "Selected job was not found." }, { status: 404 });
+      jobId = job.id;
+    }
+
     let resumeId: string | null = null;
     if (typeof body.resumeId === "string" && body.resumeId) {
       const resume = await prisma.resume.findFirst({
@@ -129,6 +142,7 @@ export async function POST(request: NextRequest) {
         data: {
           userId: user.id,
           recipientId: recipient.id,
+          jobId,
           recipientEmailSnapshot: email,
           companySnapshot: typeof body.company === "string" ? body.company.slice(0, 160) : recipient.company,
           jobTitle: typeof body.role === "string" ? body.role.slice(0, 160) : null,
@@ -140,6 +154,7 @@ export async function POST(request: NextRequest) {
         include: {
           recipient: true,
           resume: { select: { id: true, fileName: true } },
+          job: { select: { id: true, title: true, company: true, jobUrl: true } },
         },
       });
       applications.push(application);

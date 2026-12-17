@@ -32,7 +32,9 @@ type Application = {
   recipient: { id: string; email: string; fullName: string | null; company: string | null; roleTitle: string | null };
   resume?: { id: string; fileName: string } | null;
   thread?: { id: string; snippet: string | null; lastMessageAt: string | null } | null;
+  job?: { id: string; title: string; company: string; location?: string | null; jobUrl: string | null } | null;
 };
+type JobOption = { id: string; title: string; company: string; status: "SAVED" | "APPLIED" | "ARCHIVED" };
 type Message = {
   id: string;
   direction: "INBOUND" | "OUTBOUND";
@@ -169,6 +171,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   const [selectedThread, setSelectedThread] = useState<Thread | null>(null);
   const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
+  const [savedJobs, setSavedJobs] = useState<JobOption[]>([]);
   const [mailboxes, setMailboxes] = useState<Mailbox[]>([]);
   const [settings, setSettings] = useState<SettingsRecord>({
     followUpDays: 7, dailySendLimit: 20, reviewBeforeSend: true, syncEnabled: false,
@@ -188,6 +191,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     "Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name")
   );
   const [resumeId, setResumeId] = useState("");
+  const [jobId, setJobId] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [editingApplicationId, setEditingApplicationId] = useState<string | null>(null);
 
@@ -203,6 +207,11 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   const loadApplications = useCallback(async () => {
     const data = await api<{ applications: Application[] }>("/api/applications");
     setApplications(data.applications);
+  }, []);
+
+  const loadSavedJobs = useCallback(async () => {
+    const data = await api<{ jobs: JobOption[] }>("/api/jobs?limit=50");
+    setSavedJobs(data.jobs);
   }, []);
 
   const loadInbox = useCallback(async () => {
@@ -229,13 +238,13 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     setLoading(true);
     setError("");
     try {
-      await Promise.all([loadDashboard(), loadApplications(), loadInbox(), loadResumes(), loadMailboxSettings()]);
+      await Promise.all([loadDashboard(), loadApplications(), loadInbox(), loadResumes(), loadSavedJobs(), loadMailboxSettings()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load your JobMail workspace.");
     } finally {
       setLoading(false);
     }
-  }, [loadDashboard, loadApplications, loadInbox, loadResumes, loadMailboxSettings]);
+  }, [loadDashboard, loadApplications, loadInbox, loadResumes, loadSavedJobs, loadMailboxSettings]);
 
   useEffect(() => {
     void refreshAll();
@@ -363,6 +372,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             subject: subject.trim(),
             body: body.trim(),
             resumeId: resumeId || null,
+            jobId: jobId || null,
           }),
         });
         savedApplications = [result.application];
@@ -374,6 +384,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             subject: subject.trim(),
             body: body.trim(),
             resumeId: resumeId || null,
+            jobId: jobId || null,
           }),
         });
         savedApplications = result.applications;
@@ -882,6 +893,14 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
             </div>
             <p className="mt-2 text-[10px] leading-5 text-neutral-400">Add up to 25 addresses. Each person receives a separate email, and every application is tracked individually. You can paste addresses separated by commas, spaces or new lines.</p>
           </div>
+          <div>
+            <label className="label" htmlFor="application-job">Link a saved job <span className="font-normal text-neutral-400">(optional)</span></label>
+            <select id="application-job" value={jobId} onChange={event => setJobId(event.target.value)} className="input-field">
+              <option value="">No saved job linked</option>
+              {savedJobs.map(job => <option key={job.id} value={job.id}>{job.title} · {job.company}</option>)}
+            </select>
+            {!savedJobs.length && <p className="mt-1 text-[10px] text-neutral-400">Save a job first to link it to this application.</p>}
+          </div>
           <div><label className="label" htmlFor="subject">Subject</label><input required id="subject" value={subject} onChange={event => setSubject(event.target.value)} className="input-field"/></div>
           <div><label className="label" htmlFor="email-body">Email content</label><textarea required id="email-body" value={body} onChange={event => setBody(event.target.value)} rows={9} className="input-field resize-y leading-6"/></div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 p-3">
@@ -919,7 +938,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
           <button onClick={() => void deleteApplication(selectedApplication.id)} className="btn-outline !text-red-600"><Trash2 size={13}/> Delete</button>
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setSelectedApplication(null)} className="btn-outline">Close</button>
-            {selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipients([selectedApplication.recipientEmailSnapshot]); setRecipientInput(""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setShowComposer(true); }} className="btn-outline"><SquarePen size={13}/> Edit draft</button>}
+            {selectedApplication.status === "DRAFT" && <button onClick={() => { setSelectedApplication(null); setEditingApplicationId(selectedApplication.id); setRecipients([selectedApplication.recipientEmailSnapshot]); setRecipientInput(""); setSubject(selectedApplication.subject); setBody(selectedApplication.draftBody || ""); setResumeId(selectedApplication.resume?.id || ""); setJobId(selectedApplication.job?.id || ""); setShowComposer(true); }} className="btn-outline"><SquarePen size={13}/> Edit draft</button>}
             {(selectedApplication.status === "DRAFT" || selectedApplication.status === "READY") && (
               <button
                 onClick={() => void sendSavedApplication(selectedApplication.id)}
