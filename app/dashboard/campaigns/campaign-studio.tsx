@@ -4,7 +4,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { CalendarClock, FileSpreadsheet, Loader2, Pause, Play, Send, Users } from "lucide-react";
 
 type Contact = { email: string; fullName?: string; company?: string; roleTitle?: string };
-type Campaign = { id: string; name: string; status: string; scheduledAt: string | null; total: number; sent: number; failed: number; pending: number; };
+type Campaign = { id: string; name: string; status: string; scheduledAt: string | null; total: number; sent: number; failed: number; pending: number; opened: number; clicked: number; trackingEnabled: boolean; };
 
 function parseCsvLine(line: string) {
   const values: string[] = [];
@@ -51,6 +51,7 @@ export default function CampaignStudio() {
   const [body, setBody] = useState("Hi {{name}},\n\nI came across {{company}} and wanted to reach out about opportunities related to {{role}}.\n\nWould you be open to a brief conversation?\n\nBest regards");
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [scheduledAt, setScheduledAt] = useState("");
+  const [trackingEnabled, setTrackingEnabled] = useState(false);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -85,12 +86,12 @@ export default function CampaignStudio() {
     try {
       const response = await fetch("/api/campaigns", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, subject, body, recipients: contacts, scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null }),
+        body: JSON.stringify({ name, subject, body, recipients: contacts, scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null, trackingEnabled }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not create campaign.");
       setMessage(`Campaign saved with ${data.campaign.recipientCount} eligible recipients. ${scheduledAt ? "It is scheduled." : "It is saved as a draft."}`);
-      setName(""); setSubject(""); setContacts([]); setScheduledAt("");
+      setName(""); setSubject(""); setContacts([]); setScheduledAt(""); setTrackingEnabled(false);
       await loadCampaigns();
     } catch (err) { setError(err instanceof Error ? err.message : "Could not create campaign."); }
     finally { setLoading(false); }
@@ -126,6 +127,7 @@ export default function CampaignStudio() {
         {contacts.length > 0 && <div className="mt-3 max-h-32 overflow-auto rounded-lg border border-slate-200 bg-white text-xs">{contacts.slice(0, 8).map((contact) => <div key={contact.email} className="border-b border-slate-100 px-3 py-2">{contact.email}{contact.company ? " · " + contact.company : ""}</div>)}</div>}
       </div>
       <label className="block max-w-sm"><span className="mb-2 block text-sm font-medium text-slate-700">Schedule (optional)</span><input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} min={new Date(Date.now() + 60000).toISOString().slice(0,16)} className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-slate-500"/><span className="mt-2 block text-xs text-slate-400">Requires a configured external cron to call /api/cron/campaigns.</span></label>
+      <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm"><input type="checkbox" checked={trackingEnabled} onChange={(event) => setTrackingEnabled(event.target.checked)} className="mt-0.5 size-4 accent-slate-950"/><span><span className="font-semibold text-slate-800">Enable engagement tracking</span><span className="mt-1 block text-xs leading-5 text-slate-500">Record the first tracked open and link click for each recipient. Requires APP_URL on the server. Open metrics can be inaccurate because email clients proxy or block images.</span></span></label>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
       <button disabled={loading || contacts.length === 0} className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">{loading ? <Loader2 size={16} className="animate-spin"/> : scheduledAt ? <CalendarClock size={16}/> : <Send size={16}/>} {scheduledAt ? "Save scheduled campaign" : "Save campaign draft"}</button>
@@ -134,7 +136,8 @@ export default function CampaignStudio() {
     <section className="space-y-3">
       <h2 className="font-semibold">Your campaigns</h2>
       {campaigns.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No campaigns yet. Import a CSV to create your first one.</div> : campaigns.map((campaign) => <article key={campaign.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">{campaign.name}</h3><p className="mt-1 text-xs text-slate-500">{campaign.total} recipients · {campaign.sent} sent · {campaign.failed} failed · {campaign.pending} pending</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{campaign.status}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">{campaign.name}</h3><p className="mt-1 text-xs text-slate-500">{campaign.total} recipients · {campaign.sent} sent · {campaign.failed} failed · {campaign.pending} pending{campaign.trackingEnabled ? ` · ${campaign.opened} opened · ${campaign.clicked} clicked` : ""}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{campaign.status}</span></div>
+        {campaign.trackingEnabled && <p className="mt-2 text-xs text-slate-500">Engagement tracking enabled · unique recipients with a tracked open or click</p>}
         {campaign.scheduledAt && <p className="mt-2 text-xs text-slate-500">Scheduled: {new Date(campaign.scheduledAt).toLocaleString()}</p>}
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-slate-900" style={{ width: campaign.total ? `${campaign.sent / campaign.total * 100}%` : "0%" }}/></div>
         {campaign.status === "SCHEDULED" || campaign.status === "SENDING" ? <button type="button" onClick={() => updateStatus(campaign, "PAUSED")} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-600"><Pause size={14}/> Pause</button> : campaign.status === "PAUSED" ? <button type="button" onClick={() => updateStatus(campaign, "SCHEDULED")} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-600"><Play size={14}/> Resume</button> : null}
