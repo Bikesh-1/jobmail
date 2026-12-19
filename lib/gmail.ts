@@ -231,6 +231,7 @@ export async function syncGmailInbox(mailbox: MailboxTokenRecord) {
       data: {
         threadId: thread.id,
         providerMessageId: message.id,
+        rfcMessageId: readHeader(headers, "Message-ID") || null,
         direction,
         sendStatus: direction === "OUTBOUND" ? "SENT" : null,
         fromAddress: from,
