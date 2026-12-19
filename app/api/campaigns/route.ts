@@ -46,7 +46,14 @@ export async function POST(request: NextRequest) {
 
     if (!name || !subject || !emailBody) return NextResponse.json({ error: "Campaign name, subject and email body are required." }, { status: 400 });
     if (trackingEnabled && !appUrl) return NextResponse.json({ error: "Set APP_URL to your public JobMail URL before enabling tracking." }, { status: 400 });
-    if (trackingEnabled && !/^https?:\/\//i.test(appUrl ?? "")) return NextResponse.json({ error: "APP_URL must be a valid public HTTP(S) URL." }, { status: 400 });
+    if (trackingEnabled) {
+      try {
+        const parsedAppUrl = new URL(appUrl ?? "");
+        if (!["http:", "https:"].includes(parsedAppUrl.protocol) || parsedAppUrl.username || parsedAppUrl.password) throw new Error("Invalid public URL.");
+      } catch {
+        return NextResponse.json({ error: "APP_URL must be a valid public HTTP(S) URL." }, { status: 400 });
+      }
+    }
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > 100) return NextResponse.json({ error: "Import between 1 and 100 recipients per campaign." }, { status: 400 });
     if (scheduledAt && (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 60_000)) {
       return NextResponse.json({ error: "Choose a schedule at least one minute in the future." }, { status: 400 });
