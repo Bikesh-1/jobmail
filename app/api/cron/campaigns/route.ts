@@ -62,6 +62,8 @@ export async function POST(request: NextRequest) {
     });
 
     for (const item of queue) {
+      const currentCampaign = await prisma.campaign.findUnique({ where: { id: campaign.id }, select: { status: true } });
+      if (currentCampaign?.status !== "SENDING") break;
       if (item.recipient.optedOutAt || item.recipient.status === "DO_NOT_CONTACT") {
         await prisma.campaignRecipient.update({ where: { id: item.id }, data: { status: "SKIPPED", error: "Recipient opted out." } });
         continue;
@@ -107,8 +109,8 @@ export async function POST(request: NextRequest) {
       by: ["status"], where: { campaignId: campaign.id }, _count: { _all: true },
     });
     const pending = counts.some((count) => count.status === "PENDING" || count.status === "SENDING");
-    await prisma.campaign.update({
-      where: { id: campaign.id },
+    await prisma.campaign.updateMany({
+      where: { id: campaign.id, status: "SENDING" },
       data: pending ? { status: "SCHEDULED", scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } : { status: "COMPLETED", completedAt: new Date() },
     });
   }
