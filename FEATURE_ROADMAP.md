@@ -38,7 +38,7 @@ Safety requirements: no unsolicited mass-mail defaults, no hidden sending, expli
 - [ ] Kanban pipeline for saved, applied, replied, interview, offer, rejected and withdrawn
 - [ ] Recruiter profile and communication history
 - [ ] Application activity timeline
-- [ ] Follow-up due dates and reminders
+- [x] Follow-up due dates and reminders with editable drafts and explicit Gmail send confirmation
 - [ ] Job description and resume match insights
 - [ ] Bulk editing and export
 
