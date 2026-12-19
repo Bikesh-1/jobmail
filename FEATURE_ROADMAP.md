@@ -12,13 +12,13 @@ This roadmap extends the existing Next.js, Prisma, Neon and Gmail foundation wit
 - [x] Authenticated endpoint, input limits and explicit human review before sending
 
 ## Phase 2 — Campaigns and safer sending
-- [ ] CSV contact import with validation and preview
-- [ ] Campaign creation with per-recipient personalization
-- [ ] Duplicate and opt-out checks before queueing
-- [ ] Queue with retry/backoff and per-mailbox daily limits
-- [ ] Scheduled sending using a durable background worker
-- [ ] Pause, resume and cancel campaign controls
-- [ ] Audit trail and send status for every recipient
+- [x] CSV contact import with validation and preview (up to 100 unique recipients per campaign)
+- [x] Campaign creation with per-recipient personalization
+- [x] Duplicate and opt-out checks before queueing
+- [x] Database-backed queue with per-mailbox daily send limits
+- [x] Scheduled sending through a secured external-cron worker endpoint
+- [x] Pause and resume campaign controls
+- [x] Audit trail and send status for every recipient
 
 Safety requirements: no unsolicited mass-mail defaults, no hidden sending, explicit campaign confirmation, provider quota awareness, clear opt-out handling and suppression lists. Do not promise delivery or open tracking unless the provider supports it.
 
