@@ -195,14 +195,7 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   const [recipientInput, setRecipientInput] = useState("");
   const [subject, setSubject] = useState("Application for Software Engineer Role");
   const [body, setBody] = useState(
-    "Hello Hiring Team,
-
-I hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.
-
-I would appreciate the opportunity to discuss how my skills could contribute to your team.
-
-Best regards,
-" + (user.name || "Your name")
+    "Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name")
   );
   const [resumeId, setResumeId] = useState("");
   const [jobId, setJobId] = useState("");
@@ -446,8 +439,7 @@ Best regards,
         }
         setNotice("Sent " + sentCount + " of " + savedApplications.length + " email(s). " +
           (failures.length ? "Unsent drafts remain saved so you can retry them." : "All emails were sent successfully."));
-        if (failures.length) setError(failures.join("
-"));
+        if (failures.length) setError(failures.join("\n"));
       } else {
         setNotice(savedApplications.length + " separate draft(s) saved for " + savedApplications.length + " recipient(s).");
       }
@@ -640,14 +632,7 @@ Best regards,
     setRecipients([]);
     setRecipientInput("");
     setSubject("Application for Software Engineer Role");
-    setBody("Hello Hiring Team,
-
-I hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.
-
-I would appreciate the opportunity to discuss how my skills could contribute to your team.
-
-Best regards,
-" + (user.name || "Your name"));
+    setBody("Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name"));
     setResumeId(resumes.find(item => item.isDefault)?.id || "");
     setShowComposer(true);
   }
