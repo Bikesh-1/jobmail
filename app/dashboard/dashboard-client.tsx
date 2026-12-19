@@ -78,7 +78,10 @@ const navItems = [
   { id: "jobs", label: "Saved jobs", icon: Search },
   { id: "inbox", label: "Reply inbox", icon: Inbox },
   { id: "replies", label: "Smart replies", icon: MessageSquareText },
-  { id: "follow-ups", label: "Follow-up reminders", icon: Clock3 },\n  { id: "crm", label: "Job CRM", icon: BriefcaseBusiness },\n  { id: "analytics", label: "Application analytics", icon: Activity },\n  { id: "ai-match", label: "AI job match", icon: Sparkles },
+  { id: "follow-ups", label: "Follow-up reminders", icon: Clock3 },
+  { id: "crm", label: "Job CRM", icon: BriefcaseBusiness },
+  { id: "analytics", label: "Application analytics", icon: Activity },
+  { id: "ai-match", label: "AI job match", icon: Sparkles },
   { id: "compose", label: "Compose email", icon: SquarePen },
   { id: "ai", label: "AI Email Studio", icon: Sparkles },
   { id: "campaigns", label: "Campaigns", icon: Users },
@@ -192,7 +195,14 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   const [recipientInput, setRecipientInput] = useState("");
   const [subject, setSubject] = useState("Application for Software Engineer Role");
   const [body, setBody] = useState(
-    "Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name")
+    "Hello Hiring Team,
+
+I hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.
+
+I would appreciate the opportunity to discuss how my skills could contribute to your team.
+
+Best regards,
+" + (user.name || "Your name")
   );
   const [resumeId, setResumeId] = useState("");
   const [jobId, setJobId] = useState("");
@@ -291,7 +301,10 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
       setMobileNav(false);
       return;
     }
-    if (id === "crm") { router.push("/dashboard/crm"); setMobileNav(false); return; }\n    if (id === "analytics") { router.push("/dashboard/analytics"); setMobileNav(false); return; }\n    if (id === "ai-match") { router.push("/dashboard/ai-match"); setMobileNav(false); return; }\n    if (id === "replies") {
+    if (id === "crm") { router.push("/dashboard/crm"); setMobileNav(false); return; }
+    if (id === "analytics") { router.push("/dashboard/analytics"); setMobileNav(false); return; }
+    if (id === "ai-match") { router.push("/dashboard/ai-match"); setMobileNav(false); return; }
+    if (id === "replies") {
       router.push("/dashboard/replies");
       setMobileNav(false);
       return;
@@ -433,7 +446,8 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
         }
         setNotice("Sent " + sentCount + " of " + savedApplications.length + " email(s). " +
           (failures.length ? "Unsent drafts remain saved so you can retry them." : "All emails were sent successfully."));
-        if (failures.length) setError(failures.join("\n"));
+        if (failures.length) setError(failures.join("
+"));
       } else {
         setNotice(savedApplications.length + " separate draft(s) saved for " + savedApplications.length + " recipient(s).");
       }
@@ -626,7 +640,14 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
     setRecipients([]);
     setRecipientInput("");
     setSubject("Application for Software Engineer Role");
-    setBody("Hello Hiring Team,\n\nI hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.\n\nI would appreciate the opportunity to discuss how my skills could contribute to your team.\n\nBest regards,\n" + (user.name || "Your name"));
+    setBody("Hello Hiring Team,
+
+I hope you are doing well. I am reaching out to express my interest in opportunities at your organisation. Please find my resume attached for your review.
+
+I would appreciate the opportunity to discuss how my skills could contribute to your team.
+
+Best regards,
+" + (user.name || "Your name"));
     setResumeId(resumes.find(item => item.isDefault)?.id || "");
     setShowComposer(true);
   }
