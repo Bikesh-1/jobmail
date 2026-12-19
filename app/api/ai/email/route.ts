@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const actions = new Set<EmailAiAction>([
-  "compose", "subject", "rewrite", "follow_up", "reply", "shorten", "grammar", "score", "analyze",
+  "compose", "subject", "rewrite", "follow_up", "reply", "shorten", "grammar", "score", "analyze", "match",
 ]);
 
 const limits: Record<string, number> = {

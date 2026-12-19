@@ -79,6 +79,9 @@ const navItems = [
   { id: "inbox", label: "Reply inbox", icon: Inbox },
   { id: "replies", label: "Smart replies", icon: MessageSquareText },
   { id: "follow-ups", label: "Follow-up reminders", icon: Clock3 },
+  { id: "crm", label: "Job CRM", icon: BriefcaseBusiness },
+  { id: "analytics", label: "Application analytics", icon: Activity },
+  { id: "ai-match", label: "AI job match", icon: Sparkles },
   { id: "compose", label: "Compose email", icon: SquarePen },
   { id: "ai", label: "AI Email Studio", icon: Sparkles },
   { id: "campaigns", label: "Campaigns", icon: Users },
@@ -291,6 +294,9 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
       setMobileNav(false);
       return;
     }
+    if (id === "crm") { router.push("/dashboard/crm"); setMobileNav(false); return; }
+    if (id === "analytics") { router.push("/dashboard/analytics"); setMobileNav(false); return; }
+    if (id === "ai-match") { router.push("/dashboard/ai-match"); setMobileNav(false); return; }
     if (id === "replies") {
       router.push("/dashboard/replies");
       setMobileNav(false);

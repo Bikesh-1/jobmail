@@ -31,25 +31,26 @@ Safety requirements: no unsolicited mass-mail defaults, no hidden sending, expli
 - [x] Search and filter conversations by category
 - [x] Suggested replies grounded in the actual thread
 - [x] Human-reviewed replies sent inside the existing Gmail thread
-- [ ] Background inbox sync with Gmail watch/webhook renewal and polling fallback
+- [x] Scheduled background inbox sync with authenticated external-cron polling (Gmail watch/webhook renewal remains a future enhancement)
 - [ ] User controls for AI classification and retention
 
 ## Phase 4 — Job CRM
-- [ ] Kanban pipeline for saved, applied, replied, interview, offer, rejected and withdrawn
-- [ ] Recruiter profile and communication history
-- [ ] Application activity timeline
+- [x] Application Kanban pipeline for draft, ready, sent, replied, interview, offer, rejected and withdrawn
+- [x] Recruiter details and communication history on application records
+- [x] Application activity timeline from audit events and email messages
 - [x] Follow-up due dates and reminders with editable drafts and explicit Gmail send confirmation
-- [ ] Job description and resume match insights
+- [x] AI job description and resume-summary match insights (user-provided summary; no automatic PDF extraction)
 - [ ] Bulk editing and export
 
 ## Phase 5 — Analytics and intelligence
-- [ ] Application and campaign dashboards
-- [ ] Reply and interview conversion rates
+- [x] Application analytics dashboard
+- [x] Reply and interview conversion rates
 - [ ] Performance by role, company, source and template
 - [ ] AI writing quality score with explainable suggestions
 - [ ] Best-time suggestions based on the user's own send/reply history (only after enough data exists)
 
 ## Production readiness before broad rollout
+- [x] Add baseline security response headers and remove the framework powered-by header
 - [ ] Add distributed rate limiting and AI usage/cost controls
 - [ ] Add durable scheduled jobs/worker infrastructure; do not rely on in-process timers
 - [ ] Add provider token refresh, OAuth revocation and mailbox health monitoring

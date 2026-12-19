@@ -13,10 +13,10 @@ The repository contains a working **email/password authentication foundation** p
 - Prisma 7 schema for users, auth sessions/accounts, connected mailboxes, resumes, templates, recipients, applications, email threads/messages/attachments and audit logs.
 - Neon adapter-based Prisma client and separate pooled/direct connection configuration.
 - Database-backed dashboard, application tracking, reply inbox, resume storage, profile and settings routes.
-- Gmail OAuth connection, outbound Gmail sending and manual inbox sync (requires Google Cloud OAuth credentials).
+- Gmail OAuth connection, outbound Gmail sending, manual inbox sync and scheduled background inbox sync (requires Google Cloud OAuth credentials and an external cron scheduler).
 - Official React Bits source components in `components/reactbits`: `BlurText`, `AnimatedContent`, `Magnet`, and `SpotlightCard`.
 
-**External setup still required:** add your Neon pooled/direct URLs and Google OAuth credentials. Gmail is not connected until a user completes OAuth. Resumes are stored as private PDF bytes in the user's Neon record (5 MB maximum); for larger-scale production, move them to private object storage. Email sending is one recipient per application and requires an explicit Send action. Inbox replies are synced on demand; Gmail push notifications/background sync are not configured.
+**External setup still required:** add your Neon pooled/direct URLs and Google OAuth credentials. Gmail is not connected until a user completes OAuth. Resumes are stored as private PDF bytes in the user's Neon record (5 MB maximum); for larger-scale production, move them to private object storage. Email sending is one recipient per application and requires an explicit Send action. Inbox replies can be synced on demand or by the secured scheduled polling worker. Gmail push notifications and watch renewal are not configured yet.
 
 ## Tech stack
 
@@ -74,6 +74,10 @@ Add both `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) to the hosting provid
 - `POST /api/email/send` — send one reviewed application email through Gmail and persist the message/thread.
 - `GET /api/inbox`; `GET /api/inbox/:id`; `POST /api/inbox/sync` — inbox listing, thread detail and manual Gmail reply sync.
 - `GET /api/follow-ups`; `POST /api/follow-ups/:id/send` — due follow-up reminders and explicitly confirmed Gmail follow-ups.
+- `POST /api/cron/gmail-sync` — secured scheduled Gmail inbox polling for users who enable sync in Settings.
+- `GET /api/analytics` — application funnel and conversion metrics.
+- `GET /api/applications/:id/activity` — application audit and recruiter email timeline.
+- `POST /api/ai/job-match` — AI job match assessment using a saved job description and a user-pasted resume summary.
 - `GET /api/health` — application/database health check.
 
 Passwords are hashed with bcrypt. Session cookie is HttpOnly and Secure in production. This first iteration does not include email verification, password reset, or distributed rate limiting; add those before treating authentication as production-hardened.
@@ -183,3 +187,15 @@ AI analysis requires the existing server-side AI provider configuration. Gmail r
 ## Follow-up reminders
 
 The protected `/dashboard/follow-ups` workspace lists sent applications that have had no activity for the follow-up interval configured in Settings. Each reminder opens an editable follow-up draft. Sending requires an explicit confirmation, uses the connected Gmail mailbox and existing daily send limit, and is recorded in the application audit history. Recruiters who opted out and applications that have received a reply are excluded. This feature does not send messages in the background.
+
+
+## CRM, analytics and AI job match
+
+- Open /dashboard/crm for the application pipeline. Delivery status remains controlled by the email send workflow; sent applications cannot be manually marked as sent.
+- Open /dashboard/activity/:applicationId from a CRM card to inspect audit events and the linked email conversation timeline.
+- Open /dashboard/analytics for application totals, pipeline breakdown, reply rate and interview rate. These are descriptive metrics from records saved in JobMail, not predictions.
+- Open /dashboard/ai-match to compare a saved job description with a resume summary you paste into the form. The saved PDF is not automatically extracted or uploaded to an AI provider.
+
+## Scheduled Gmail inbox sync
+
+Set CRON_SECRET to a long random server-side secret and configure an external scheduler to POST to /api/cron/gmail-sync with Authorization: Bearer YOUR_CRON_SECRET. Enable inbox sync in the user's Settings first. The worker processes a bounded number of connected Gmail mailboxes per run and relies on the existing encrypted-token refresh flow. It uses polling; Gmail push notifications and watch renewal are not part of this release. Do not expose the cron secret in client-side code or source control.
