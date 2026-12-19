@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
         recipient: { select: { id: true, email: true, fullName: true, company: true, roleTitle: true } },
         resume: { select: { id: true, fileName: true } },
         thread: { select: { id: true, snippet: true, lastMessageAt: true } },
+        job: { select: { id: true, title: true, company: true, jobUrl: true } },
       },
       orderBy: { updatedAt: "desc" },
       take: 100,
