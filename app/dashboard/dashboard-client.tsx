@@ -79,6 +79,7 @@ const navItems = [
   { id: "inbox", label: "Reply inbox", icon: Inbox },
   { id: "compose", label: "Compose email", icon: SquarePen },
   { id: "ai", label: "AI Email Studio", icon: Sparkles },
+  { id: "campaigns", label: "Campaigns", icon: Users },
   { id: "resume", label: "Resume & profile", icon: FileText },
   { id: "settings", label: "Settings", icon: Settings },
 ];
