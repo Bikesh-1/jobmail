@@ -71,6 +71,7 @@ export async function sendGmailMessage(args: {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   attachment?: Attachment | null;
 }): Promise<{ id: string; threadId: string }> {
   const boundary = "jobmail_" + crypto.randomUUID().replace(/-/g, "");
@@ -92,6 +93,17 @@ export async function sendGmailMessage(args: {
     lines.push("Content-Disposition: attachment; filename=\"" + safeHeader(args.attachment.fileName) + "\"");
     lines.push("Content-Transfer-Encoding: base64", "");
     lines.push(wrapBase64(Buffer.from(args.attachment.data).toString("base64")));
+    lines.push("--" + boundary + "--");
+  } else if (args.html) {
+    lines.push("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"", "");
+    lines.push("--" + boundary);
+    lines.push("Content-Type: text/plain; charset=UTF-8");
+    lines.push("Content-Transfer-Encoding: base64", "");
+    lines.push(wrapBase64(Buffer.from(args.text, "utf8").toString("base64")));
+    lines.push("--" + boundary);
+    lines.push("Content-Type: text/html; charset=UTF-8");
+    lines.push("Content-Transfer-Encoding: base64", "");
+    lines.push(wrapBase64(Buffer.from(args.html, "utf8").toString("base64")));
     lines.push("--" + boundary + "--");
   } else {
     lines.push("Content-Type: text/plain; charset=UTF-8");

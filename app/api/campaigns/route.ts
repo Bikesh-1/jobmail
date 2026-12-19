@@ -15,7 +15,7 @@ export async function GET() {
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 50,
-      include: { recipients: { select: { status: true } } },
+      include: { recipients: { select: { status: true, openedAt: true, clickedAt: true } } },
     });
     return NextResponse.json({ campaigns: campaigns.map(({ recipients, ...campaign }) => ({
       ...campaign,
@@ -23,6 +23,8 @@ export async function GET() {
       sent: recipients.filter((item) => item.status === "SENT").length,
       failed: recipients.filter((item) => item.status === "FAILED").length,
       pending: recipients.filter((item) => item.status === "PENDING" || item.status === "SENDING").length,
+      opened: recipients.filter((item) => item.openedAt !== null).length,
+      clicked: recipients.filter((item) => item.clickedAt !== null).length,
     })) });
   } catch (error) { return apiError(error); }
 }
@@ -38,9 +40,20 @@ export async function POST(request: NextRequest) {
     const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 200) : "";
     const emailBody = typeof body.body === "string" ? body.body.trim().slice(0, 12000) : "";
     const rows = body.recipients as ImportRow[];
+    const trackingEnabled = body.trackingEnabled === true;
+    const appUrl = process.env.APP_URL?.replace(/\/$/, "");
     const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
 
     if (!name || !subject || !emailBody) return NextResponse.json({ error: "Campaign name, subject and email body are required." }, { status: 400 });
+    if (trackingEnabled && !appUrl) return NextResponse.json({ error: "Set APP_URL to your public JobMail URL before enabling tracking." }, { status: 400 });
+    if (trackingEnabled) {
+      try {
+        const parsedAppUrl = new URL(appUrl ?? "");
+        if (!["http:", "https:"].includes(parsedAppUrl.protocol) || parsedAppUrl.username || parsedAppUrl.password) throw new Error("Invalid public URL.");
+      } catch {
+        return NextResponse.json({ error: "APP_URL must be a valid public HTTP(S) URL." }, { status: 400 });
+      }
+    }
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > 100) return NextResponse.json({ error: "Import between 1 and 100 recipients per campaign." }, { status: 400 });
     if (scheduledAt && (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 60_000)) {
       return NextResponse.json({ error: "Choose a schedule at least one minute in the future." }, { status: 400 });
@@ -63,7 +76,7 @@ export async function POST(request: NextRequest) {
     const prisma = getPrismaClient();
     const campaign = await prisma.$transaction(async (tx) => {
       const created = await tx.campaign.create({
-        data: { userId: user.id, name, subject, body: emailBody, status: scheduledAt ? "SCHEDULED" : "DRAFT", scheduledAt },
+        data: { userId: user.id, name, subject, body: emailBody, status: scheduledAt ? "SCHEDULED" : "DRAFT", scheduledAt, trackingEnabled, trackingBaseUrl: trackingEnabled ? appUrl : null },
       });
       for (const row of normalized.values()) {
         const recipient = await tx.recipient.upsert({
@@ -76,7 +89,7 @@ export async function POST(request: NextRequest) {
           },
         });
         if (recipient.optedOutAt || recipient.status === "DO_NOT_CONTACT") continue;
-        await tx.campaignRecipient.create({ data: { campaignId: created.id, recipientId: recipient.id } });
+        await tx.campaignRecipient.create({ data: { campaignId: created.id, recipientId: recipient.id, trackingToken: trackingEnabled ? crypto.randomUUID() : null } });
       }
       return tx.campaign.findUnique({
         where: { id: created.id },

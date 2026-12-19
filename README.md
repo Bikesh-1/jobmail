@@ -158,6 +158,8 @@ Before using this feature:
 1. Apply the Prisma schema update to the database with `npx prisma db push` (using your configured direct Neon URL), then regenerate the Prisma client.
 2. Configure `CRON_SECRET` as a long random secret in the server environment.
 3. Configure an external scheduler to POST to `/api/cron/campaigns` with the header `Authorization: Bearer YOUR_CRON_SECRET` (for example, once every 5–15 minutes).
-4. Keep the Gmail mailbox connected and review your subject/body and contact list before scheduling.
+6. Keep the Gmail mailbox connected and review your subject/body and contact list before scheduling.
 
 The worker processes due campaigns in small batches and observes the connected mailbox's daily send limit. It excludes contacts marked as opted out or do-not-contact. Pause/resume is available from the campaign workspace. Scheduled delivery depends on the external scheduler being configured; saving a scheduled campaign alone does not run background jobs.
+
+Campaign engagement tracking is optional and must be enabled per campaign. When enabled, JobMail adds a 1×1 open pixel and wraps HTTP(S) links with a first-party redirect to record the first tracked open and first tracked click per recipient. These are **engagement signals, not proof of delivery or human reading**: Gmail image proxying, image blocking, privacy features and security link scanners can distort results. The click endpoint only redirects to HTTP(S) destinations. Tracking tokens are random per campaign recipient; do not treat these metrics as definitive delivery analytics.
