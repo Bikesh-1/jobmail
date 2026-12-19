@@ -45,8 +45,23 @@ export async function POST(request: NextRequest, context: Context) {
     await prisma.emailThread.update({ where: { id }, data: {
       aiCategory: data.category, aiPriority: data.priority, aiSummary: data.summary, aiAnalyzedAt: new Date(),
     } });
-    if (thread.applicationId && data.category === "INTERVIEW") {
-      await prisma.application.updateMany({ where: { id: thread.applicationId, userId: user.id }, data: { status: "INTERVIEW", lastActivityAt: new Date() } });
+    if (thread.applicationId) {
+      const application = await prisma.application.findFirst({
+        where: { id: thread.applicationId, userId: user.id },
+        select: { recipientId: true },
+      });
+      const status = data.category === "INTERVIEW" ? "INTERVIEW"
+        : data.category === "REJECTION" ? "REJECTED" : "REPLIED";
+      await prisma.application.updateMany({
+        where: { id: thread.applicationId, userId: user.id },
+        data: { status, lastActivityAt: new Date() },
+      });
+      if (application) {
+        await prisma.recipient.updateMany({
+          where: { id: application.recipientId, userId: user.id },
+          data: { status: "REPLIED" },
+        });
+      }
     }
     return NextResponse.json({ intelligence: data, analyzedAt: new Date().toISOString() });
   } catch (error) {
