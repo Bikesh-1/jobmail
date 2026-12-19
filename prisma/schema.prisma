@@ -301,6 +301,10 @@ model EmailThread {
   snippet           String?   @db.Text
   lastMessageAt     DateTime?
   unreadCount       Int       @default(0)
+  aiCategory        String?
+  aiSummary         String?   @db.Text
+  aiPriority        String?
+  aiAnalyzedAt      DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
