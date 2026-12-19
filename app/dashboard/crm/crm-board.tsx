@@ -64,7 +64,7 @@ export default function CrmBoard() {
               </div>
               <label className="mt-3 block text-[11px] text-neutral-500">Move to</label>
               <select aria-label={`Move ${item.jobTitle || "application"} to status`} disabled={busy === item.id} value={item.status} onChange={event => void move(item.id, event.target.value as Status)} className="mt-1 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-2 text-xs">
-                {columns.map(option => <option key={option.status} value={option.status}>{option.title}</option>)}
+                {columns.map(option => <option key={option.status} value={option.status} disabled={option.status === "SENT" && item.status !== "SENT"}>{option.status === "SENT" ? "Sent (via email workflow)" : option.title}</option>)}
               </select>
             </article>)}
             {items.every(item => item.status !== column.status) && <p className="rounded-xl border border-dashed border-neutral-200 px-3 py-7 text-center text-xs text-neutral-400">No applications</p>}
