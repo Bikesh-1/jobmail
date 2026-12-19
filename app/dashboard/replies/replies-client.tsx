@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BrainCircuit, CheckCircle2, Clock3, Inbox, Loader2, Mail, RefreshCw, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, BrainCircuit, Clock3, Inbox, Loader2, Mail, RefreshCw, Send, Sparkles } from "lucide-react";
 
 type Message = {
   id: string; direction: "INBOUND" | "OUTBOUND"; fromAddress: string;
