@@ -289,6 +289,11 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
       setMobileNav(false);
       return;
     }
+    if (id === "campaigns") {
+      router.push("/dashboard/campaigns");
+      setMobileNav(false);
+      return;
+    }
     if (id === "jobs") {
       router.push("/jobs");
       setMobileNav(false);
