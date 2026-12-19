@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getMailboxAccessToken, syncGmailInbox } from "@/lib/gmail";
+import { syncGmailInbox } from "@/lib/gmail";
 import { getPrismaClient } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -26,8 +26,6 @@ export async function POST(request: NextRequest) {
   const results: Array<{ mailboxId: string; imported?: number; error?: string }> = [];
   for (const mailbox of mailboxes) {
     try {
-      // Refresh credentials before syncing so expired access tokens are renewed server-side.
-      await getMailboxAccessToken(mailbox);
       const imported = await syncGmailInbox(mailbox);
       await prisma.connectedMailbox.update({
         where: { id: mailbox.id },
@@ -36,10 +34,6 @@ export async function POST(request: NextRequest) {
       results.push({ mailboxId: mailbox.id, imported });
     } catch (error) {
       const message = error instanceof Error ? error.message.slice(0, 300) : "Gmail sync failed.";
-      await prisma.connectedMailbox.update({
-        where: { id: mailbox.id },
-        data: { status: "ERROR" },
-      }).catch(() => undefined);
       results.push({ mailboxId: mailbox.id, error: message });
     }
   }
