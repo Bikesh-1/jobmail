@@ -131,3 +131,19 @@ This project's original application code is maintained in this repository. React
 - If you rotated the Neon database password, update both URLs with the new password. URL-encode reserved password characters such as `@`, `/`, `#`, `?` and `%`.
 - After setting local `.env.local` values, restart `npm run dev`. In Vercel/other hosting, set the variables for the correct deployment environment and redeploy.
 - To create/update JobMail's tables after confirming the direct URL, run `npx prisma db push` and `npx prisma generate`.
+
+
+## AI Email Studio
+
+The protected `/dashboard/ai` page provides AI-assisted email composition, follow-ups, recruiter replies, subject-line ideas, rewriting, shortening, grammar correction and draft scoring. The authenticated `POST /api/ai/email` endpoint validates inputs and keeps provider credentials on the server.
+
+Configure at least one provider in your server environment:
+
+- **OpenAI:** `OPENAI_API_KEY` and optional `OPENAI_MODEL`.
+- **Google Gemini:** `GEMINI_API_KEY` and optional `GEMINI_MODEL`.
+- **OpenAI-compatible gateway:** `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.
+- **Provider selection:** `AI_PROVIDER=auto` (prefers configured compatible endpoint, then Gemini, then OpenAI), or explicitly select `openai`, `gemini` or `openai-compatible`.
+
+The AI feature does not send emails. It returns editable drafts; users must review and send through the existing Gmail flow. Do not place API keys in client-side variables such as `NEXT_PUBLIC_*`.
+
+See `FEATURE_ROADMAP.md` for the planned delivery sequence for campaigns, scheduling, inbox intelligence, CRM enhancements and analytics.
