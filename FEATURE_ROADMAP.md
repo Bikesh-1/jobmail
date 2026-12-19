@@ -26,10 +26,11 @@ This roadmap extends the existing Next.js, Prisma, Neon and Gmail foundation wit
 Safety requirements: no unsolicited mass-mail defaults, no hidden sending, explicit campaign confirmation, provider quota awareness, clear opt-out handling and suppression lists. Do not promise delivery or open tracking unless the provider supports it. The current Gmail-based implementation reports approximate client-side engagement signals only; it does not claim delivery, bounce or human-read confirmation.
 
 ## Phase 3 — Smart inbox
-- [ ] Classify incoming mail as interview, assessment, positive reply, rejection, referral or other
-- [ ] Summarize long recruiter threads
-- [ ] Priority inbox and search by company, recruiter, subject and date
-- [ ] Suggested replies grounded in the actual thread
+- [x] On-demand AI classification: interview, assessment, positive reply, rejection, referral or other
+- [x] AI summary and priority for recruiter threads
+- [x] Search and filter conversations by category
+- [x] Suggested replies grounded in the actual thread
+- [x] Human-reviewed replies sent inside the existing Gmail thread
 - [ ] Background inbox sync with Gmail watch/webhook renewal and polling fallback
 - [ ] User controls for AI classification and retention
 
