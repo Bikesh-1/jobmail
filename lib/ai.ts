@@ -49,9 +49,7 @@ function buildPrompt(input: EmailAiInput) {
     "",
     ...fields.map(([label, value]) => `${label}:
 ${String(value).trim()}`),
-  ].join("
-
-");
+  ].join("\n\n");
 }
 
 function getProvider() {
