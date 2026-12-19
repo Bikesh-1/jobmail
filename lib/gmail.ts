@@ -73,6 +73,8 @@ export async function sendGmailMessage(args: {
   text: string;
   html?: string;
   attachment?: Attachment | null;
+  threadId?: string;
+  inReplyTo?: string;
 }): Promise<{ id: string; threadId: string }> {
   const boundary = "jobmail_" + crypto.randomUUID().replace(/-/g, "");
   const lines = [
@@ -80,6 +82,7 @@ export async function sendGmailMessage(args: {
     "To: " + safeHeader(args.to),
     "Subject: " + encodeHeader(safeHeader(args.subject)),
     "MIME-Version: 1.0",
+    ...(args.inReplyTo ? ["In-Reply-To: " + safeHeader(args.inReplyTo), "References: " + safeHeader(args.inReplyTo)] : []),
   ];
 
   if (args.attachment) {
@@ -118,7 +121,7 @@ export async function sendGmailMessage(args: {
       Authorization: "Bearer " + args.accessToken,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ raw }),
+    body: JSON.stringify({ raw, ...(args.threadId ? { threadId: args.threadId } : {}) }),
     cache: "no-store",
   });
   const result = await response.json() as { id?: string; threadId?: string; error?: { message?: string } };
@@ -228,6 +231,7 @@ export async function syncGmailInbox(mailbox: MailboxTokenRecord) {
       data: {
         threadId: thread.id,
         providerMessageId: message.id,
+        rfcMessageId: readHeader(headers, "Message-ID") || null,
         direction,
         sendStatus: direction === "OUTBOUND" ? "SENT" : null,
         fromAddress: from,

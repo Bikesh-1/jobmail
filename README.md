@@ -163,3 +163,17 @@ Before using this feature:
 The worker processes due campaigns in small batches and observes the connected mailbox's daily send limit. It excludes contacts marked as opted out or do-not-contact. Pause/resume is available from the campaign workspace. Scheduled delivery depends on the external scheduler being configured; saving a scheduled campaign alone does not run background jobs.
 
 Campaign engagement tracking is optional and must be enabled per campaign. When enabled, JobMail adds a 1×1 open pixel and wraps HTTP(S) links with a first-party redirect to record the first tracked open and first tracked click per recipient. These are **engagement signals, not proof of delivery or human reading**: Gmail image proxying, image blocking, privacy features and security link scanners can distort results. The click endpoint only redirects to HTTP(S) destinations. Tracking tokens are random per campaign recipient; do not treat these metrics as definitive delivery analytics.
+
+
+## Smart reply management
+
+JobMail includes an authenticated Smart Replies workspace at `/dashboard/replies`. Sync your connected Gmail inbox, open a recruiter conversation, and run on-demand AI analysis to classify the response (interview, assessment, positive, rejection, referral or other), assign a priority, summarize the thread, and prepare a context-grounded reply. The reply remains editable and is only sent after an explicit user action. Replies are sent through Gmail in the existing conversation thread; JobMail does not auto-send AI drafts.
+
+After updating this feature, apply the Prisma schema to your database and regenerate the client:
+
+```bash
+npx prisma db push
+npx prisma generate
+```
+
+AI analysis requires the existing server-side AI provider configuration. Gmail reply sending requires a connected Gmail mailbox with the required send scope. AI classifications and summaries are suggestions and should be verified before acting.
