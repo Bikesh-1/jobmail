@@ -6,6 +6,24 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"' : "&quot;" })[char] ?? char);
+}
+
+function buildTrackedHtml(body: string, baseUrl: string, token: string) {
+  const linked = body.split(/(https?:\/\/[^\s<>"']+)/gi).map((part) => {
+    if (!/^https?:\/\//i.test(part)) return escapeHtml(part);
+    const match = part.match(/^(.+?)([),.!?;:]*)$/);
+    const destination = match?.[1] ?? part;
+    const suffix = match?.[2] ?? "";
+    const tracked = new URL(`/api/track/click/${encodeURIComponent(token)}`, baseUrl);
+    tracked.searchParams.set("url", destination);
+    return `<a href="${escapeHtml(tracked.toString())}">${escapeHtml(destination)}</a>${escapeHtml(suffix)}`;
+  }).join("").replace(/\r?\n/g, "<br>");
+  const pixel = new URL(`/api/track/open/${encodeURIComponent(token)}`, baseUrl).toString();
+  return `<div style="font-family:Arial,sans-serif;line-height:1.6">${linked}</div><img src="${escapeHtml(pixel)}" width="1" height="1" alt="" style="display:none;width:1px;height:1px;border:0" />`;
+}
+
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const authorization = request.headers.get("authorization");
@@ -18,7 +36,7 @@ export async function POST(request: NextRequest) {
     where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
     orderBy: { scheduledAt: "asc" },
     take: 10,
-    select: { id: true, userId: true, subject: true, body: true },
+    select: { id: true, userId: true, subject: true, body: true, trackingEnabled: true, trackingBaseUrl: true },
   });
   let campaignsStarted = 0;
   let sent = 0;
@@ -79,10 +97,14 @@ export async function POST(request: NextRequest) {
           .replaceAll("{{name}}", item.recipient.fullName ?? "")
           .replaceAll("{{company}}", item.recipient.company ?? "")
           .replaceAll("{{role}}", item.recipient.roleTitle ?? "");
+        const trackedHtml = campaign.trackingEnabled && campaign.trackingBaseUrl && item.trackingToken
+          ? buildTrackedHtml(body, campaign.trackingBaseUrl, item.trackingToken)
+          : undefined;
         const sentMessage = await sendGmailMessage({
           accessToken, from: mailbox.email, to: item.recipient.email,
           subject: campaign.subject.replaceAll("{{company}}", item.recipient.company ?? ""),
           text: body,
+          ...(trackedHtml ? { html: trackedHtml } : {}),
         });
         const sentAt = new Date();
         const thread = await prisma.emailThread.upsert({
