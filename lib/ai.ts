@@ -1,6 +1,6 @@
 import "server-only";
 
-export type EmailAiAction = "compose" | "subject" | "rewrite" | "follow_up" | "reply" | "shorten" | "grammar" | "score";
+export type EmailAiAction = "compose" | "subject" | "rewrite" | "follow_up" | "reply" | "shorten" | "grammar" | "score" | "analyze";
 
 export type EmailAiInput = {
   action: EmailAiAction;
@@ -24,6 +24,7 @@ const ACTION_INSTRUCTIONS: Record<EmailAiAction, string> = {
   shorten: "Make the supplied email shorter while preserving the important details and call to action. Return only the revised email.",
   grammar: "Correct grammar, spelling and awkward phrasing without changing the meaning. Return only the corrected email.",
   score: "Evaluate the email for clarity, personalization, professionalism and call to action. Give a score out of 100, concise feedback and three actionable improvements. Do not rewrite it.",
+  analyze: "Analyze this recruiter email conversation. Return ONLY valid JSON with keys category, priority, summary, suggestedReply. category must be one of INTERVIEW, ASSESSMENT, POSITIVE, REJECTION, REFERRAL, OTHER. priority must be HIGH, NORMAL or LOW. summary must be a concise factual summary. suggestedReply must be a professional, concise draft that uses only facts present in the conversation and does not invent candidate experience, availability or commitments. If no reply is appropriate, suggestedReply should be an empty string.",
 };
 
 function buildPrompt(input: EmailAiInput) {
