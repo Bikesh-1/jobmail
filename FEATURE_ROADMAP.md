@@ -1,0 +1,55 @@
+# JobMail feature roadmap
+
+This roadmap extends the existing Next.js, Prisma, Neon and Gmail foundation without replacing the current application.
+
+## Phase 1 — AI Email Studio (implemented on this branch)
+- [x] AI email composition with recruiter, company and role context
+- [x] Resume-highlight and job-description personalization inputs
+- [x] Tone selection, subject suggestions, rewrite, shorten and grammar actions
+- [x] Follow-up and recruiter-reply drafts
+- [x] Email quality review
+- [x] Server-side provider adapter for OpenAI, Gemini and OpenAI-compatible gateways
+- [x] Authenticated endpoint, input limits and explicit human review before sending
+
+## Phase 2 — Campaigns and safer sending
+- [x] CSV contact import with validation and preview (up to 100 unique recipients per campaign)
+- [x] Campaign creation with per-recipient personalization
+- [x] Duplicate and opt-out checks before queueing
+- [x] Database-backed queue with per-mailbox daily send limits
+- [x] Scheduled sending through a secured external-cron worker endpoint
+- [x] Pause and resume campaign controls
+- [x] Audit trail and send status for every recipient
+
+Safety requirements: no unsolicited mass-mail defaults, no hidden sending, explicit campaign confirmation, provider quota awareness, clear opt-out handling and suppression lists. Do not promise delivery or open tracking unless the provider supports it.
+
+## Phase 3 — Smart inbox
+- [ ] Classify incoming mail as interview, assessment, positive reply, rejection, referral or other
+- [ ] Summarize long recruiter threads
+- [ ] Priority inbox and search by company, recruiter, subject and date
+- [ ] Suggested replies grounded in the actual thread
+- [ ] Background inbox sync with Gmail watch/webhook renewal and polling fallback
+- [ ] User controls for AI classification and retention
+
+## Phase 4 — Job CRM
+- [ ] Kanban pipeline for saved, applied, replied, interview, offer, rejected and withdrawn
+- [ ] Recruiter profile and communication history
+- [ ] Application activity timeline
+- [ ] Follow-up due dates and reminders
+- [ ] Job description and resume match insights
+- [ ] Bulk editing and export
+
+## Phase 5 — Analytics and intelligence
+- [ ] Application and campaign dashboards
+- [ ] Reply and interview conversion rates
+- [ ] Performance by role, company, source and template
+- [ ] AI writing quality score with explainable suggestions
+- [ ] Best-time suggestions based on the user's own send/reply history (only after enough data exists)
+
+## Production readiness before broad rollout
+- [ ] Add distributed rate limiting and AI usage/cost controls
+- [ ] Add durable scheduled jobs/worker infrastructure; do not rely on in-process timers
+- [ ] Add provider token refresh, OAuth revocation and mailbox health monitoring
+- [ ] Add tests for authorization, tenant isolation, opt-out enforcement, queue retries and provider failures
+- [ ] Add privacy controls, data export and account deletion
+- [ ] Add observability and safe error reporting without logging tokens, resume contents or full email bodies
+- [ ] Verify Gmail API quota and Google OAuth verification requirements

@@ -78,6 +78,8 @@ const navItems = [
   { id: "jobs", label: "Saved jobs", icon: Search },
   { id: "inbox", label: "Reply inbox", icon: Inbox },
   { id: "compose", label: "Compose email", icon: SquarePen },
+  { id: "ai", label: "AI Email Studio", icon: Sparkles },
+  { id: "campaigns", label: "Campaigns", icon: Users },
   { id: "resume", label: "Resume & profile", icon: FileText },
   { id: "settings", label: "Settings", icon: Settings },
 ];
@@ -282,6 +284,16 @@ export default function DashboardClient({ user }: { user: { id: string; name: st
   ), [threads, search]);
 
   function openSection(id: string) {
+    if (id === "ai") {
+      router.push("/dashboard/ai");
+      setMobileNav(false);
+      return;
+    }
+    if (id === "campaigns") {
+      router.push("/dashboard/campaigns");
+      setMobileNav(false);
+      return;
+    }
     if (id === "jobs") {
       router.push("/jobs");
       setMobileNav(false);

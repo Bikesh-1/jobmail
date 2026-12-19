@@ -131,3 +131,33 @@ This project's original application code is maintained in this repository. React
 - If you rotated the Neon database password, update both URLs with the new password. URL-encode reserved password characters such as `@`, `/`, `#`, `?` and `%`.
 - After setting local `.env.local` values, restart `npm run dev`. In Vercel/other hosting, set the variables for the correct deployment environment and redeploy.
 - To create/update JobMail's tables after confirming the direct URL, run `npx prisma db push` and `npx prisma generate`.
+
+
+## AI Email Studio
+
+The protected `/dashboard/ai` page provides AI-assisted email composition, follow-ups, recruiter replies, subject-line ideas, rewriting, shortening, grammar correction and draft scoring. The authenticated `POST /api/ai/email` endpoint validates inputs and keeps provider credentials on the server.
+
+Configure at least one provider in your server environment:
+
+- **OpenAI:** `OPENAI_API_KEY` and optional `OPENAI_MODEL`.
+- **Google Gemini:** `GEMINI_API_KEY` and optional `GEMINI_MODEL`.
+- **OpenAI-compatible gateway:** `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.
+- **Provider selection:** `AI_PROVIDER=auto` (prefers configured compatible endpoint, then Gemini, then OpenAI), or explicitly select `openai`, `gemini` or `openai-compatible`.
+
+The AI feature does not send emails. It returns editable drafts; users must review and send through the existing Gmail flow. Do not place API keys in client-side variables such as `NEXT_PUBLIC_*`.
+
+See `FEATURE_ROADMAP.md` for the planned delivery sequence for campaigns, scheduling, inbox intelligence, CRM enhancements and analytics.
+
+
+## CSV campaigns and scheduling
+
+The protected `/dashboard/campaigns` workspace accepts CSV files with an `Email` column and optional `Name`, `Company`, and `Role` columns. It validates and de-duplicates up to 100 contacts in the browser, then creates a campaign draft or scheduled campaign. Email templates support `{{name}}`, `{{company}}`, and `{{role}}`.
+
+Before using this feature:
+
+1. Apply the Prisma schema update to the database with `npx prisma db push` (using your configured direct Neon URL), then regenerate the Prisma client.
+2. Configure `CRON_SECRET` as a long random secret in the server environment.
+3. Configure an external scheduler to POST to `/api/cron/campaigns` with the header `Authorization: Bearer YOUR_CRON_SECRET` (for example, once every 5–15 minutes).
+4. Keep the Gmail mailbox connected and review your subject/body and contact list before scheduling.
+
+The worker processes due campaigns in small batches and observes the connected mailbox's daily send limit. It excludes contacts marked as opted out or do-not-contact. Pause/resume is available from the campaign workspace. Scheduled delivery depends on the external scheduler being configured; saving a scheduled campaign alone does not run background jobs.

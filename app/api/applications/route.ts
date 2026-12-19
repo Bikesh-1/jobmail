@@ -43,16 +43,19 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const body = await request.json();
-    const rawEmails = Array.isArray(body.recipientEmails)
+    const body = await request.json() as Record<string, unknown>;
+    const rawEmails: unknown[] = Array.isArray(body.recipientEmails)
       ? body.recipientEmails
       : [body.recipientEmail];
-    const emails = Array.from(new Set(
+    const emails: string[] = Array.from(new Set(
       rawEmails
-        .filter((value: unknown): value is string => typeof value === "string")
-        .map((value: string) => cleanEmail(value))
-        .filter(Boolean)
+        .filter((value): value is string => typeof value === "string")
+        .map(cleanEmail)
+        .filter((value) => value.length > 0)
     ));
+    const recipientName = typeof body.recipientName === "string" ? body.recipientName.slice(0, 120) : null;
+    const company = typeof body.company === "string" ? body.company.slice(0, 160) : null;
+    const role = typeof body.role === "string" ? body.role.slice(0, 160) : null;
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
     const draftBody = typeof body.body === "string" ? body.body.trim() : "";
 
@@ -62,7 +65,7 @@ export async function POST(request: NextRequest) {
     if (emails.length > 25) {
       return NextResponse.json({ error: "You can add up to 25 recipients at a time." }, { status: 400 });
     }
-    const invalidEmails = emails.filter((email: string) => !isEmail(email));
+    const invalidEmails = emails.filter((email) => { const valid: boolean = isEmail(email); return !valid; });
     if (invalidEmails.length) {
       return NextResponse.json({ error: "Invalid email address(es): " + invalidEmails.join(", ") }, { status: 400 });
     }
@@ -122,14 +125,14 @@ export async function POST(request: NextRequest) {
         create: {
           userId: user.id,
           email,
-          fullName: typeof body.recipientName === "string" ? body.recipientName.slice(0, 120) : null,
-          company: typeof body.company === "string" ? body.company.slice(0, 160) : null,
-          roleTitle: typeof body.role === "string" ? body.role.slice(0, 160) : null,
+          fullName: recipientName,
+          company,
+          roleTitle: role,
         },
         update: {
-          ...(typeof body.recipientName === "string" ? { fullName: body.recipientName.slice(0, 120) } : {}),
-          ...(typeof body.company === "string" ? { company: body.company.slice(0, 160) } : {}),
-          ...(typeof body.role === "string" ? { roleTitle: body.role.slice(0, 160) } : {}),
+          ...(recipientName ? { fullName: recipientName } : {}),
+          ...(company ? { company } : {}),
+          ...(role ? { roleTitle: role } : {}),
         },
       });
       if (recipient.optedOutAt || recipient.status === "DO_NOT_CONTACT") {
@@ -144,8 +147,8 @@ export async function POST(request: NextRequest) {
           recipientId: recipient.id,
           jobId,
           recipientEmailSnapshot: email,
-          companySnapshot: typeof body.company === "string" ? body.company.slice(0, 160) : recipient.company,
-          jobTitle: typeof body.role === "string" ? body.role.slice(0, 160) : null,
+          companySnapshot: company ?? recipient.company,
+          jobTitle: role,
           subject,
           draftBody,
           resumeId,
