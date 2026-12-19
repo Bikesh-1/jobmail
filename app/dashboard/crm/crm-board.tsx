@@ -16,6 +16,7 @@ export default function CrmBoard() {
   const [items, setItems] = useState<App[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
+  const [draggingId, setDraggingId] = useState("");
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,10 +54,10 @@ export default function CrmBoard() {
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {loading ? <p className="py-16 text-center text-sm text-neutral-500">Loading your pipeline…</p> : <div className="mt-8 grid gap-4 xl:grid-cols-4 md:grid-cols-2">
-        {columns.map(column => <section key={column.status} className="min-h-64 rounded-2xl border border-neutral-200 bg-white p-3">
+        {columns.map(column => <section key={column.status} onDragOver={event => event.preventDefault()} onDrop={() => { if (draggingId && column.status !== "SENT") void move(draggingId, column.status); setDraggingId(""); }} className="min-h-64 rounded-2xl border border-neutral-200 bg-white p-3">
           <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{column.title}</h2><span className="rounded-full bg-neutral-100 px-2 py-1 text-xs text-neutral-500">{items.filter(item => item.status === column.status).length}</span></div>
           <div className="space-y-2">
-            {items.filter(item => item.status === column.status).map(item => <article key={item.id} className="rounded-xl border border-neutral-200 p-3">
+            {items.filter(item => item.status === column.status).map(item => <article key={item.id} draggable onDragStart={() => setDraggingId(item.id)} onDragEnd={() => setDraggingId("")} className={"cursor-grab rounded-xl border border-neutral-200 p-3 active:cursor-grabbing " + (draggingId === item.id ? "opacity-50" : "")}>
               <p className="text-sm font-semibold">{item.jobTitle || "Role not specified"}</p><p className="mt-1 text-xs text-neutral-600">{item.companySnapshot || item.recipientEmailSnapshot}</p><p className="mt-1 truncate text-[11px] text-neutral-400">{item.recipientEmailSnapshot}</p>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <Link href={`/dashboard/activity/${item.id}`} className="text-xs font-medium underline underline-offset-2">Timeline</Link>
