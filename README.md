@@ -73,6 +73,7 @@ Add both `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) to the hosting provid
 - `GET /api/mailboxes`; `GET /api/mailboxes/gmail/connect`; `GET /api/mailboxes/gmail/callback`; `POST /api/mailboxes/gmail/disconnect` — Gmail OAuth lifecycle.
 - `POST /api/email/send` — send one reviewed application email through Gmail and persist the message/thread.
 - `GET /api/inbox`; `GET /api/inbox/:id`; `POST /api/inbox/sync` — inbox listing, thread detail and manual Gmail reply sync.
+- `GET /api/follow-ups`; `POST /api/follow-ups/:id/send` — due follow-up reminders and explicitly confirmed Gmail follow-ups.
 - `GET /api/health` — application/database health check.
 
 Passwords are hashed with bcrypt. Session cookie is HttpOnly and Secure in production. This first iteration does not include email verification, password reset, or distributed rate limiting; add those before treating authentication as production-hardened.
@@ -177,3 +178,8 @@ npx prisma generate
 ```
 
 AI analysis requires the existing server-side AI provider configuration. Gmail reply sending requires a connected Gmail mailbox with the required send scope. AI classifications and summaries are suggestions and should be verified before acting.
+
+
+## Follow-up reminders
+
+The protected `/dashboard/follow-ups` workspace lists sent applications that have had no activity for the follow-up interval configured in Settings. Each reminder opens an editable follow-up draft. Sending requires an explicit confirmation, uses the connected Gmail mailbox and existing daily send limit, and is recorded in the application audit history. Recruiters who opted out and applications that have received a reply are excluded. This feature does not send messages in the background.
