@@ -320,6 +320,7 @@ model EmailMessage {
   id                 String           @id @default(cuid())
   threadId           String
   providerMessageId  String?          @unique
+  rfcMessageId       String?
   direction          EmailDirection
   sendStatus         EmailSendStatus?
   fromAddress        String
