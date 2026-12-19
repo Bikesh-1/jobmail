@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, context: Context) {
       subject: /^re:/i.test(thread.subject ?? "") ? thread.subject! : "Re: " + (thread.subject ?? ""),
       text: text.trim(),
       threadId: thread.providerThreadId,
-      inReplyTo: latestInbound.providerMessageId ? "<" + latestInbound.providerMessageId + ">" : undefined,
+      inReplyTo: latestInbound.rfcMessageId ?? undefined,
     });
     const sentAt = new Date();
     await prisma.emailMessage.create({ data: {
