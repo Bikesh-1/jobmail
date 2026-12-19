@@ -55,6 +55,23 @@ enum EmailSendStatus {
   FAILED
 }
 
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  PAUSED
+  COMPLETED
+  FAILED
+}
+
+enum CampaignRecipientStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -75,6 +92,7 @@ model User {
   jobs          Job[]
   auditLogs     AuditLog[]
   settings      UserSettings?
+  campaigns     Campaign[]
 }
 
 model Account {
@@ -209,6 +227,7 @@ model Recipient {
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications Application[]
+  campaignRecipients CampaignRecipient[]
 
   @@unique([userId, email])
   @@index([userId, status])
