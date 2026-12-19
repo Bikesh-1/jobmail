@@ -19,8 +19,11 @@ This roadmap extends the existing Next.js, Prisma, Neon and Gmail foundation wit
 - [x] Scheduled sending through a secured external-cron worker endpoint
 - [x] Pause and resume campaign controls
 - [x] Audit trail and send status for every recipient
+- [x] Optional first-party open-pixel and click-redirect tracking for campaign recipients
+- [x] Campaign dashboard aggregates unique tracked opens and clicks
+- [x] Per-campaign tracking opt-in; APP_URL required
 
-Safety requirements: no unsolicited mass-mail defaults, no hidden sending, explicit campaign confirmation, provider quota awareness, clear opt-out handling and suppression lists. Do not promise delivery or open tracking unless the provider supports it.
+Safety requirements: no unsolicited mass-mail defaults, no hidden sending, explicit campaign confirmation, provider quota awareness, clear opt-out handling and suppression lists. Do not promise delivery or open tracking unless the provider supports it. The current Gmail-based implementation reports approximate client-side engagement signals only; it does not claim delivery, bounce or human-read confirmation.
 
 ## Phase 3 — Smart inbox
 - [ ] Classify incoming mail as interview, assessment, positive reply, rejection, referral or other
