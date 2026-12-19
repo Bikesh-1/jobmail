@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     if (emails.length > 25) {
       return NextResponse.json({ error: "You can add up to 25 recipients at a time." }, { status: 400 });
     }
-    const invalidEmails = emails.filter((email) => !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email));
+    const invalidEmails = emails.filter((email) => { const valid: boolean = isEmail(email); return !valid; });
     if (invalidEmails.length) {
       return NextResponse.json({ error: "Invalid email address(es): " + invalidEmails.join(", ") }, { status: 400 });
     }
