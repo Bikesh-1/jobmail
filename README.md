@@ -147,3 +147,17 @@ Configure at least one provider in your server environment:
 The AI feature does not send emails. It returns editable drafts; users must review and send through the existing Gmail flow. Do not place API keys in client-side variables such as `NEXT_PUBLIC_*`.
 
 See `FEATURE_ROADMAP.md` for the planned delivery sequence for campaigns, scheduling, inbox intelligence, CRM enhancements and analytics.
+
+
+## CSV campaigns and scheduling
+
+The protected `/dashboard/campaigns` workspace accepts CSV files with an `Email` column and optional `Name`, `Company`, and `Role` columns. It validates and de-duplicates up to 100 contacts in the browser, then creates a campaign draft or scheduled campaign. Email templates support `{{name}}`, `{{company}}`, and `{{role}}`.
+
+Before using this feature:
+
+1. Apply the Prisma schema update to the database with `npx prisma db push` (using your configured direct Neon URL), then regenerate the Prisma client.
+2. Configure `CRON_SECRET` as a long random secret in the server environment.
+3. Configure an external scheduler to POST to `/api/cron/campaigns` with the header `Authorization: Bearer YOUR_CRON_SECRET` (for example, once every 5–15 minutes).
+4. Keep the Gmail mailbox connected and review your subject/body and contact list before scheduling.
+
+The worker processes due campaigns in small batches and observes the connected mailbox's daily send limit. It excludes contacts marked as opted out or do-not-contact. Pause/resume is available from the campaign workspace. Scheduled delivery depends on the external scheduler being configured; saving a scheduled campaign alone does not run background jobs.
